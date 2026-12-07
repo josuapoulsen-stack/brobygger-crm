@@ -202,6 +202,22 @@ pre.code{background:#0f1720;color:#d5e1ee;border-radius:8px;padding:10px 12px;fo
 .kost{display:inline-block;font-size:11.5px;border-radius:5px;padding:1px 7px;background:#fff4e5;color:#8a4b00;margin:2px 3px 0 0}
 .kostrow{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 .kostrow:last-child{border-bottom:0}
+.kiosk{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:clamp(20px,5vw,56px) 16px 40px;background:var(--bg)}
+.kiosk .kc2{width:min(680px,100%);background:#fff;border-radius:24px;box-shadow:var(--sh);padding:clamp(22px,4vw,40px)}
+.kiosk h1{font-size:clamp(28px,4vw,38px);margin:14px 0 6px;font-weight:800;letter-spacing:-.025em;line-height:1.1}
+.kiosk .lead{color:#55605B;font-size:17px;margin:0 0 22px}
+.kiosk .f input,.kiosk .f select{font-size:17px;padding:12px 14px;border-radius:12px}
+.kiosk .f label{font-size:14px;color:var(--ink2)}
+.kiosk .tog{font-size:15px;padding:8px 14px}
+.kiosk .err{color:var(--r);font-size:13.5px;margin-top:4px;display:none}
+.kiosk .f.bad .err{display:block}.kiosk .f.bad input{border-color:var(--r)}
+.kiosk .consent{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.45;background:#FAFBF9;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:6px;cursor:pointer}
+.kiosk .consent input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--pri)}
+.kiosk .consent.bad{border-color:var(--r);background:var(--r-50)}
+.kiosk .go{width:100%;font-size:18px;padding:15px;border-radius:14px;margin-top:22px}
+.kiosk .exit{margin-top:22px;font-size:13px;color:var(--muted);background:none;border:0;cursor:pointer;text-decoration:underline}
+.kiosk .tak{text-align:center;padding:30px 0 10px}
+.kiosk .tak .ok{width:84px;height:84px;border-radius:50%;background:var(--pri-50);color:var(--pri);display:flex;align-items:center;justify-content:center;font-size:44px;margin:0 auto 10px}
 .hsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
 @media print{body *{visibility:hidden!important}.cert,.cert *{visibility:visible!important}.cert{position:fixed;inset:0;margin:0;border-width:3px}}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:11px 18px;z-index:40;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -660,6 +676,7 @@ const HUSK_TYPES = {
   'inaktiv': 'Ikke set på aftener',
   'ingen-kontakt': 'Ingen kontakt længe',
   'vl-ny': 'Nye henvendelser',
+  'vl-selv': 'Selvtilmeldte',
   'offb': 'Offboarding',
   'anon': 'Anonymiseres snart',
   'portal-mangler': 'Mangler portaladgang'
@@ -717,6 +734,8 @@ function huskeliste(list){
       const [n, m] = obProgress(p), frist = isoOf(addDays(parseISO(p.offboarding.start), cfg().offboarding.fristDage || 21)), nx = obNext(p);
       add('offb', daysUntil(frist) < 0 ? 1 : 2, `Offboarding ${n}/${m} – ${n === m ? 'klar til at blive afsluttet' : 'næste: ' + nx.titel.toLowerCase()}`, frist);
     }
+    if (p.status === 'venteliste' && p.venteliste?.selv && p.venteliste.trin === 'klar')
+      add('vl-selv', 1, `Tilmeldt sig selv (${p.venteliste.kilde || 'tilmeldingsskærm'}) ${fmt(p.oprettet)} – gennemgå og opret som brobygger`, null);
     if (p.status === 'venteliste' && p.venteliste?.trin === 'ny' && daysUntil(p.oprettet) <= -5)
       add('vl-ny', 2, `Henvendelse via ${(p.venteliste.kilde || 'ukendt').toLowerCase()} for ${-daysUntil(p.oprettet)} dage siden – ikke besvaret`, null);
   }
@@ -737,10 +756,11 @@ function toast(msg){
 }
 
 /* ---------- Render: ramme ---------- */
-const VIEWS = [['overblik','Overblik'],['huskeliste','Huskeliste'],['brobyggere','Brobyggere'],['aftener','Aftener & supervision'],['venteliste','Venteliste'],['stoppede','Stoppede & alumner'],['indstillinger','Indstillinger']];
+const VIEWS = [['overblik','Overblik'],['huskeliste','Huskeliste'],['brobyggere','Brobyggere'],['aftener','Aftener & supervision'],['venteliste','Venteliste'],['tilmelding','Ny brobygger'],['stoppede','Stoppede & alumner'],['indstillinger','Indstillinger']];
 
 const greet = () => { const h = new Date().getHours(); return h < 10 ? 'Godmorgen' : h < 17 ? 'Goddag' : 'Godaften'; };
 function render(){
+  if (S.kiosk){ $('#app').innerHTML = kioskHTML(); $('#drawer').classList.remove('open'); $('#scrim').classList.remove('open'); $('#drawer').innerHTML = ''; return; }
   const ae = document.activeElement, focusId = ae && ae.id, selStart = ae && ae.selectionStart;
   const hk = huskeliste(scoped()).length;
   const u = me();
@@ -840,6 +860,7 @@ function huskRow(it){
   else if (it.type === 'lang-inaktiv') btns = `<button class="btn sm" data-a="still-active" data-id="${p.id}">Stadig aktiv</button><button class="btn sm red" data-a="stop" data-id="${p.id}">Start udmeldelse</button>`;
   else if (it.type === 'anon') btns = `<button class="btn sm" data-a="anon-undo" data-id="${p.id}">Fortryd</button>`;
   else if (it.type === 'offb') btns = `<button class="btn sm pri" data-a="ob-open" data-id="${p.id}">Åbn offboarding</button>`;
+  else if (it.type === 'vl-selv') btns = `<button class="btn sm pri" data-a="convert" data-id="${p.id}">Opret som brobygger</button>`;
   else if (it.type === 'vl-ny') btns = `<button class="btn sm" data-a="vl-move" data-id="${p.id}" data-v="kontaktet">Markér kontaktet</button>`;
   else btns = `<button class="btn sm" data-a="husk-done" data-id="${p.id}" data-t="${it.type}">✓ Kontaktet</button><button class="btn sm ghost" data-a="husk-snooze" data-id="${p.id}" data-t="${it.type}" title="Udsæt en uge">Udsæt</button>`;
   const contact = [p.tlf ? `<a href="tel:${esc(p.tlf)}" title="Ring ${esc(p.tlf)}">☎</a>` : '', p.email ? `<a href="mailto:${esc(p.email)}" title="${esc(p.email)}">✉</a>` : ''].join(' ');
@@ -1056,6 +1077,57 @@ function vEvent(e){
   </div>`;
 }
 
+/* ---------- Ny brobygger: tilmeldingsskærm (kiosk) ----------
+   Til fx en infoaften: en computer under opsyn, hvor kommende brobyggere selv udfylder deres oplysninger.
+   Når skærmen er startet, vises KUN formularen – ingen menu, lister eller andres oplysninger.
+   Den forlades kun med en kode. I den rigtige løsning kræver det i stedet et nyt Microsoft-login. */
+function vTilmelding(){
+  const afds = me().rolle === 'admin' ? cfg().afdelinger : [me().afdeling];
+  const def = afdScope() === 'alle' ? afds[0] : afdScope();
+  const ev = allEventsFor(def).find(e => e.dato >= TODAY_ISO);
+  const selv = scoped().filter(p => p.venteliste?.selv).sort((a, b) => (b.oprettet || '').localeCompare(a.oprettet || ''));
+  return `<div class="grid g2" style="align-items:start">
+  <div class="card"><h2>Tilmeldingsskærm til infoaften</h2>
+    <p class="muted" style="margin-top:-6px">Stil en computer eller tablet frem (under opsyn), så kommende brobyggere selv kan tilmelde sig. Når skærmen er startet, vises <b>kun</b> tilmeldingen – ingen menu og ingen andres oplysninger. Efter hver tilmelding nulstilles skærmen.</p>
+    <div class="fgrid" style="margin-top:14px">
+      <div class="f"><label>Hovedsæde</label><select id="k_afd">${afds.map(a => opt(a, a, def)).join('')}</select></div>
+      <div class="f"><label>Anledning (vises som kilde)</label><input type="text" id="k_kilde" value="Infoaften ${fmtShort(TODAY_ISO)}"></div>
+      <div class="f"><label>Kode til at afslutte skærmen</label><input type="text" id="k_pin" inputmode="numeric" maxlength="8" value="${esc(cfg().kioskPin || '')}" placeholder="mindst 4 cifre"></div>
+    </div>
+    <p class="small muted">Koden skal bruges for at komme tilbage til CRM'et. Del den kun med de rådgivere, der er til stede.</p>
+    <button class="btn pri" data-a="kiosk-start" style="margin-top:6px">Start tilmeldingsskærm</button></div>
+  <div class="card"><h2>Tilmeldt via skærmen <span class="muted small">(${selv.length})</span></h2>
+    ${selv.length ? selv.slice(0, 12).map(p => `<div class="kostrow"><span><span class="link" data-a="open" data-id="${p.id}">${esc(p.navn)}</span><div class="small muted">${esc(p.uddannelse || '')}${p.venteliste?.kilde ? ' · ' + esc(p.venteliste.kilde) : ''} · ${fmt(p.oprettet)}</div></span>${p.status === 'venteliste' ? `<button class="btn sm" data-a="convert" data-id="${p.id}">Opret som brobygger</button>` : chipStatus(p.status)}</div>`).join('') : '<div class="muted small">Ingen endnu. Tilmeldinger lander på ventelisten under "Klar til opstart" og på huskelisten, så en rådgiver kan gennemgå dem.</div>'}
+  </div></div>`;
+}
+function kioskHTML(){
+  const k = S.kiosk, step = S.ui.kioskStep || 'form';
+  if (step === 'tak') return `<div class="kiosk"><div class="kc2"><div class="tak"><div class="ok">✓</div>
+    <h1>Tak, ${esc(S.ui.kioskNavn || '')}!</h1><p class="lead">Du er tilmeldt. En rådgiver fra ${esc(k.afdeling)} kontakter dig snarest.</p>
+    <button class="btn pri go" data-a="kiosk-new" style="max-width:320px">Næste tilmelding</button></div></div></div>`;
+  // Kun programmer med et offentligt navn vises for kommende brobyggere (rådgiveren kan rette bagefter)
+  const progs = (cfg().programmer || []).filter(p => !/tilret|valgfag/i.test(p.navn));
+  const fld = (id, label, type = 'text', extra = '', err = 'Skal udfyldes') => `<div class="f" id="kf_${id}"><label for="k_${id}">${label}</label><input type="${type}" id="k_${id}" autocomplete="off" ${extra}><div class="err">${err}</div></div>`;
+  return `<div class="kiosk"><div class="kc2">
+    <div class="row" style="gap:12px">${'<svg width="44" height="44" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#1F6F5C"/><path d="M7 22c3-7 7-10 10-10s7 3 10 10" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M7 25h20" stroke="#BFE3D6" stroke-width="2.4" stroke-linecap="round"/></svg>'}<div><b style="font-size:18px">${esc(cfg().orgNavn || 'Social Sundhed')}</b><div class="small muted">${esc(k.afdeling)} · ${esc(k.kilde || '')}</div></div></div>
+    <h1>Bliv brobygger</h1><p class="lead">Udfyld dine oplysninger, så kontakter vi dig om opstart. Det tager to minutter.</p>
+    <div class="fgrid">
+      <div class="full">${fld('navn', 'Fulde navn *')}</div>
+      ${fld('email', 'E-mail *', 'email', 'inputmode="email"', 'Skriv en gyldig e-mail')}
+      ${fld('tlf', 'Telefon *', 'tel', 'inputmode="tel"', 'Skriv dit telefonnummer')}
+      ${fld('udd', 'Uddannelse *', 'text', 'placeholder="fx Medicin"')}
+      ${fld('sem', 'Semester', 'text', 'placeholder="fx 5. semester"')}
+      <div class="f"><label for="k_pron">Pronomen</label><select id="k_pron">${['', 'Hun/hende', 'Han/ham', 'De/dem'].map(x => opt(x, x || 'Vælg (valgfrit)', '')).join('')}</select></div>
+      ${fld('sprog', 'Sprog du taler', 'text', 'placeholder="fx arabisk, engelsk"', '')}
+      ${progs.length > 1 ? `<div class="f full"><label>Hvad er du interesseret i?</label><div id="k_prog">${progs.map((p, i) => `<button type="button" class="tog ${i === 0 ? 'on' : ''}" data-a="k-tog" data-v="${esc(p.kode)}">${esc(p.navn)}</button>`).join('')}</div></div>` : ''}
+      <div class="f full"><label>Kost og allergener <span class="muted" style="font-weight:400">(valgfrit – til fælles arrangementer)</span></label><div id="k_kost">${KOST.map(x => `<button type="button" class="tog" data-a="k-tog" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
+      <div class="f full"><label class="consent" id="kf_samtykke"><input type="checkbox" id="k_samtykke"><span><b>Ja, ${esc(cfg().orgNavn || 'Social Sundhed')} må gemme mine oplysninger</b> for at kontakte mig om at blive frivillig brobygger. Jeg kan altid trække samtykket tilbage, og oplysningerne slettes, hvis jeg ikke bliver brobygger. *</span></label></div>
+      <div class="f full"><label class="consent"><input type="checkbox" id="k_foto"><span>Jeg giver gerne samtykke til, at der tages billeder af mig til fx sociale medier (valgfrit).</span></label></div>
+    </div>
+    <button class="btn pri go" data-a="kiosk-submit">Tilmeld mig</button>
+  </div><button class="exit" data-a="kiosk-exit">Afslut (kun for personale)</button></div>`;
+}
+
 /* ---------- Venteliste ---------- */
 function vVenteliste(){
   let L = scoped().filter(p => p.status === 'venteliste');
@@ -1198,7 +1270,7 @@ function vIndstillinger(){
   </div>`;
 }
 
-const VIEW_FN = {overblik: vOverblik, huskeliste: vHuskeliste, brobyggere: vBrobyggere, aftener: vAftener, venteliste: vVenteliste, stoppede: vStoppede, indstillinger: vIndstillinger};
+const VIEW_FN = {tilmelding: vTilmelding, overblik: vOverblik, huskeliste: vHuskeliste, brobyggere: vBrobyggere, aftener: vAftener, venteliste: vVenteliste, stoppede: vStoppede, indstillinger: vIndstillinger};
 
 /* ---------- Profil-skuffe ---------- */
 function openDrawer(id){ S.ui.open = id; S.ui.dTab = S.ui.dTab || 'info'; renderDrawer(); }
@@ -1865,6 +1937,37 @@ const A = {
     S.events = S.events.filter(e => e !== ev); S.personer.forEach(p => { if (p.fremmoede) delete p.fremmoede[ev.id]; }); S.ui.event = null; save(); render(); toast('Aften slettet'); },
   'toggle-kost': el => { const p = getP(el.dataset.id), k = el.dataset.v; p.kost = p.kost || []; p.kost = p.kost.includes(k) ? p.kost.filter(x => x !== k) : [...p.kost, k]; save(); renderDrawer(); render(); },
   'new-person': el => personModal(el.dataset.v),
+  'kiosk-start': () => {
+    const pin = mv('k_pin'); if (!/^\d{4,8}$/.test(pin)){ toast('Vælg en kode på 4–8 cifre'); $('#k_pin').focus(); return; }
+    cfg().kioskPin = pin; S.kiosk = {afdeling: mv('k_afd'), kilde: mv('k_kilde') || 'Tilmeldingsskærm', startet: TODAY_ISO, af: me().navn};
+    S.ui.kioskStep = 'form'; S.ui.open = null; closeModal(); save(); render(); window.scrollTo(0, 0); },
+  'k-tog': el => el.classList.toggle('on'),
+  'kiosk-submit': () => {
+    const v = id => (document.getElementById('k_' + id)?.value || '').trim(), bad = [];
+    const need = {navn: v('navn').length > 1, email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email')), tlf: v('tlf').replace(/\D/g, '').length >= 8, udd: !!v('udd')};
+    for (const [k, ok] of Object.entries(need)){ document.getElementById('kf_' + k).classList.toggle('bad', !ok); if (!ok) bad.push(k); }
+    const sam = $('#k_samtykke').checked; $('#kf_samtykke').classList.toggle('bad', !sam); if (!sam) bad.push('samtykke');
+    if (bad.length){ (document.getElementById('k_' + bad[0]) || $('#k_samtykke')).focus(); return; }
+    const k = S.kiosk, tog = id => [...document.querySelectorAll(`#${id} .tog.on`)].map(b => b.dataset.v);
+    const progs = tog('k_prog'), afd = k.afdeling;
+    const p = {id: uid(), afdeling: afd, status: 'venteliste', navn: v('navn'), pronomen: v('pron'), email: v('email'), tlf: v('tlf'), adresse: '', uddannelse: v('udd'), semester: v('sem'),
+      programmer: progs.length ? progs : [(cfg().programmer[0] || {}).kode || 'BB'], sprog: v('sprog').split(',').map(x => x.trim()).filter(Boolean), praeferencer: '', praktisk: '', kost: tog('k_kost'),
+      fotosamtykke: $('#k_foto').checked, startSemester: '', startK: null, kontaktperson: (cfg().raadgivere[afd] || [])[0] || '', antal: 0, supervision: {}, fremmoede: {}, noter: [],
+      opfolgning: null, pause: null, stop: null, venteliste: {aar: TODAY.getFullYear(), trin: 'klar', kilde: k.kilde, selv: true, samtykke: TODAY_ISO},
+      entra: {status: 'ingen'}, snooze: {}, sidstKontakt: TODAY_ISO, oprettet: TODAY_ISO};
+    addNote(p, `Tilmeldt sig selv via tilmeldingsskærmen (${k.kilde}). Samtykke givet ${fmt(TODAY_ISO)}.`);
+    S.personer.push(p); save();
+    S.ui.kioskNavn = p.navn.split(' ')[0]; S.ui.kioskStep = 'tak'; render(); window.scrollTo(0, 0);
+    clearTimeout(A._kt); A._kt = setTimeout(() => { if (S.kiosk && S.ui.kioskStep === 'tak'){ S.ui.kioskStep = 'form'; S.ui.kioskNavn = ''; render(); } }, 8000); },
+  'kiosk-new': () => { clearTimeout(A._kt); S.ui.kioskStep = 'form'; S.ui.kioskNavn = ''; render(); window.scrollTo(0, 0); },
+  'kiosk-exit': () => modal(`<h3>Afslut tilmeldingsskærm</h3><p class="small muted">Kun for personale. Indtast koden for at vende tilbage til CRM'et.</p>
+    <div class="f" style="margin-top:12px"><label>Kode</label><input type="password" id="k_exitpin" inputmode="numeric" autocomplete="off"></div>
+    <div class="acts"><button class="btn" data-a="modal-close">Annullér</button><button class="btn pri" data-a="kiosk-pin-ok">Afslut</button></div>`),
+  'kiosk-pin-ok': () => {
+    const now = Date.now(); A._kf = A._kf || {n: 0, until: 0};
+    if (now < A._kf.until){ toast('For mange forsøg – vent et minut'); return; }
+    if (mv('k_exitpin') !== String(cfg().kioskPin)){ if (++A._kf.n >= 5){ A._kf = {n: 0, until: now + 60000}; } $('#k_exitpin').value = ''; toast('Forkert kode'); return; }
+    A._kf = {n: 0, until: 0}; S.kiosk = null; S.ui.view = 'tilmelding'; save(); closeModal(); render(); toast('Tilmeldingsskærm afsluttet'); },
   'person-ok': el => {
     const navn = mv('m_navn'); if (!navn){ $('#m_navn').focus(); return; }
     const st = el.dataset.v, afd = mv('m_afd');
@@ -1959,7 +2062,9 @@ document.addEventListener('change', e => {
     save(); render(); toast('Indstilling gemt');
   }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape'){ if ($('#modal').innerHTML) closeModal(); else closeDrawer(); } });
+document.addEventListener('keydown', e => {
+  if (S.kiosk){ if (e.key === 'Escape' && $('#modal').innerHTML) closeModal(); if (e.key === 'Enter' && e.target.id === 'k_exitpin') A['kiosk-pin-ok'](); return; }
+  if (e.key === 'Escape'){ if ($('#modal').innerHTML) closeModal(); else closeDrawer(); } });
 
 function setPath(o, path, v){
   const ks = path.split('.'); let t = o;
