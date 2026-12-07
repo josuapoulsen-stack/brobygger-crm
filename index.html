@@ -218,6 +218,8 @@ pre.code{background:#0f1720;color:#d5e1ee;border-radius:8px;padding:10px 12px;fo
 .kiosk .exit{margin-top:22px;font-size:13px;color:var(--muted);background:none;border:0;cursor:pointer;text-decoration:underline}
 .kiosk .tak{text-align:center;padding:30px 0 10px}
 .kiosk .tak .ok{width:84px;height:84px;border-radius:50%;background:var(--pri-50);color:var(--pri);display:flex;align-items:center;justify-content:center;font-size:44px;margin:0 auto 10px}
+.addrow{display:flex;gap:8px;margin-top:4px;max-width:420px}.addrow input{flex:1}
+.tog .x{margin-left:6px;opacity:.8}
 .hsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
 @media print{body *{visibility:hidden!important}.cert,.cert *{visibility:visible!important}.cert{position:fixed;inset:0;margin:0;border-width:3px}}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:11px 18px;z-index:40;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -354,6 +356,7 @@ const ATT_CYCLE = {'':'vagtplan', vagtplan:'deltog', deltog:'ingen', ingen:''};
 const ATT_CYCLE_SUP = {'':'deltog', deltog:'ingen', ingen:''};
 const EV_TYPES = {brobyggeraften: 'Brobyggeraften', supervision: 'Supervisionsaften'};
 const evType = e => e.type || 'brobyggeraften';
+const cleanKost = s => s.replace(/\s+/g, ' ').trim().slice(0, 40).replace(/^./, c => c.toUpperCase());
 const RSVP = {ja: 'Kommer', maaske: 'Måske', nej: 'Afbud'};
 /* Kost og allergener – kun det nødvendige til madbestilling. Slettes ved anonymisering. */
 const KOST = ['Vegetar','Vegansk','Pescetar','Halal','Uden svinekød','Glutenfri','Laktosefri','Nødder','Jordnødder','Æg','Fisk og skaldyr','Sesam','Soja'];
@@ -1120,7 +1123,8 @@ function kioskHTML(){
       <div class="f"><label for="k_pron">Pronomen</label><select id="k_pron">${['', 'Hun/hende', 'Han/ham', 'De/dem'].map(x => opt(x, x || 'Vælg (valgfrit)', '')).join('')}</select></div>
       ${fld('sprog', 'Sprog du taler', 'text', 'placeholder="fx arabisk, engelsk"', '')}
       ${progs.length > 1 ? `<div class="f full"><label>Hvad er du interesseret i?</label><div id="k_prog">${progs.map((p, i) => `<button type="button" class="tog ${i === 0 ? 'on' : ''}" data-a="k-tog" data-v="${esc(p.kode)}">${esc(p.navn)}</button>`).join('')}</div></div>` : ''}
-      <div class="f full"><label>Kost og allergener <span class="muted" style="font-weight:400">(valgfrit – til fælles arrangementer)</span></label><div id="k_kost">${KOST.map(x => `<button type="button" class="tog" data-a="k-tog" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
+      <div class="f full"><label>Kost og allergener <span class="muted" style="font-weight:400">(valgfrit – til fælles arrangementer)</span></label><div id="k_kost">${KOST.map(x => `<button type="button" class="tog" data-a="k-tog" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+        <div class="addrow"><input type="text" id="k_kostAndet" autocomplete="off" maxlength="40" placeholder="Andet, fx kiwi eller mango"><button type="button" class="btn" data-a="k-kost-add">Tilføj</button></div></div>
       <div class="f full"><label class="consent" id="kf_samtykke"><input type="checkbox" id="k_samtykke"><span><b>Ja, ${esc(cfg().orgNavn || 'Social Sundhed')} må gemme mine oplysninger</b> for at kontakte mig om at blive frivillig brobygger. Jeg kan altid trække samtykket tilbage, og oplysningerne slettes, hvis jeg ikke bliver brobygger. *</span></label></div>
       <div class="f full"><label class="consent"><input type="checkbox" id="k_foto"><span>Jeg giver gerne samtykke til, at der tages billeder af mig til fx sociale medier (valgfrit).</span></label></div>
     </div>
@@ -1350,8 +1354,9 @@ function drawerInfo(p){
     ${f('Startet hos os', 'startSemester')}
     <div class="f"><label>Sprog (adskil med komma)</label><input type="text" data-f="sprog" data-type="list" value="${esc((p.sprog || []).join(', '))}" ${dis}></div>
     <div class="f full"><label>Præferencer ift. brobygninger</label><textarea rows="2" data-f="praeferencer" ${dis}>${esc(p.praeferencer || '')}</textarea></div>
-    <div class="f full"><label>Kost og allergener <span class="muted" style="font-weight:400">– kun til madbestilling</span></label>${KOST.map(k => `<button class="tog ${(p.kost || []).includes(k) ? 'on' : ''}" data-a="toggle-kost" data-id="${p.id}" data-v="${esc(k)}" ${dis}>${esc(k)}</button>`).join('')}</div>
-    ${f('Andet praktisk (fx andre allergier)', 'praktisk', 'text', 'full')}
+    <div class="f full"><label>Kost og allergener <span class="muted" style="font-weight:400">– kun til madbestilling</span></label>${KOST.map(k => `<button class="tog ${(p.kost || []).includes(k) ? 'on' : ''}" data-a="toggle-kost" data-id="${p.id}" data-v="${esc(k)}" ${dis}>${esc(k)}</button>`).join('')}${(p.kost || []).filter(k => !KOST.includes(k)).map(k => `<button class="tog on" data-a="toggle-kost" data-id="${p.id}" data-v="${esc(k)}" title="Fjern" ${dis}>${esc(k)}<span class="x">×</span></button>`).join('')}
+      <div class="addrow"><input type="text" id="kostAndet" maxlength="40" placeholder="Andet, fx kiwi eller mango" data-enter="kost-add" ${dis}><button class="btn sm" data-a="kost-add" data-id="${p.id}" ${dis}>Tilføj</button></div></div>
+    ${f('Andet praktisk', 'praktisk', 'text', 'full')}
     <div class="f full"><label class="row" style="color:var(--ink)"><input type="checkbox" data-f="fotosamtykke" ${p.fotosamtykke ? 'checked' : ''} ${dis}> Fotosamtykke</label></div>
   </div>
   <p class="small muted" style="margin-top:14px">Brobygger-nr. ${p.nr || '–'} · oprettet ${fmt(p.oprettet)} · sidste kontakt ${fmt(p.sidstKontakt) || '–'}</p>`;
@@ -1942,12 +1947,20 @@ const A = {
     cfg().kioskPin = pin; S.kiosk = {afdeling: mv('k_afd'), kilde: mv('k_kilde') || 'Tilmeldingsskærm', startet: TODAY_ISO, af: me().navn};
     S.ui.kioskStep = 'form'; S.ui.open = null; closeModal(); save(); render(); window.scrollTo(0, 0); },
   'k-tog': el => el.classList.toggle('on'),
+  'k-kost-add': () => { const inp = $('#k_kostAndet'), v = cleanKost(inp.value); if (!v) { inp.focus(); return; }
+    const box = $('#k_kost'), ex = [...box.querySelectorAll('.tog')].find(b => b.dataset.v.toLowerCase() === v.toLowerCase());
+    if (ex) ex.classList.add('on'); else { const b = document.createElement('button'); b.type = 'button'; b.className = 'tog on'; b.dataset.a = 'k-tog'; b.dataset.v = v; b.textContent = v; box.appendChild(b); }
+    inp.value = ''; inp.focus(); },
+  'kost-add': el => { const p = getP(el.dataset.id || S.ui.open), inp = $('#kostAndet'), v = cleanKost(inp.value); if (!p || !v){ inp.focus(); return; }
+    p.kost = p.kost || []; if (!p.kost.some(k => k.toLowerCase() === v.toLowerCase())) p.kost.push(KOST.find(k => k.toLowerCase() === v.toLowerCase()) || v);
+    save(); renderDrawer(); render(); setTimeout(() => $('#kostAndet')?.focus(), 0); toast('Tilføjet'); },
   'kiosk-submit': () => {
     const v = id => (document.getElementById('k_' + id)?.value || '').trim(), bad = [];
     const need = {navn: v('navn').length > 1, email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email')), tlf: v('tlf').replace(/\D/g, '').length >= 8, udd: !!v('udd')};
     for (const [k, ok] of Object.entries(need)){ document.getElementById('kf_' + k).classList.toggle('bad', !ok); if (!ok) bad.push(k); }
     const sam = $('#k_samtykke').checked; $('#kf_samtykke').classList.toggle('bad', !sam); if (!sam) bad.push('samtykke');
     if (bad.length){ (document.getElementById('k_' + bad[0]) || $('#k_samtykke')).focus(); return; }
+    if (v('kostAndet')) A['k-kost-add']();
     const k = S.kiosk, tog = id => [...document.querySelectorAll(`#${id} .tog.on`)].map(b => b.dataset.v);
     const progs = tog('k_prog'), afd = k.afdeling;
     const p = {id: uid(), afdeling: afd, status: 'venteliste', navn: v('navn'), pronomen: v('pron'), email: v('email'), tlf: v('tlf'), adresse: '', uddannelse: v('udd'), semester: v('sem'),
@@ -2063,6 +2076,7 @@ document.addEventListener('change', e => {
   }
 });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.target.id === 'kostAndet' || e.target.id === 'k_kostAndet')){ e.preventDefault(); A[e.target.id === 'kostAndet' ? 'kost-add' : 'k-kost-add']({dataset: {}}); return; }
   if (S.kiosk){ if (e.key === 'Escape' && $('#modal').innerHTML) closeModal(); if (e.key === 'Enter' && e.target.id === 'k_exitpin') A['kiosk-pin-ok'](); return; }
   if (e.key === 'Escape'){ if ($('#modal').innerHTML) closeModal(); else closeDrawer(); } });
 
