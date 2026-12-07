@@ -172,12 +172,32 @@ pre.code{background:#0f1720;color:#d5e1ee;border-radius:8px;padding:10px 12px;fo
 .cert .sig{display:flex;justify-content:space-between;gap:30px;margin-top:40px;font:13px system-ui,sans-serif}
 .cert .sig div{flex:1;border-top:1px solid #9aa4b2;padding-top:6px}
 .cert.brev{text-align:left}.cert.brev .bd p{max-width:none;margin:10px 0}.cert.brev .nm{display:none}
+.evcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.evc{all:unset;box-sizing:border-box;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:var(--rad);box-shadow:var(--sh);padding:14px 16px;display:flex;gap:14px;align-items:flex-start}
+.evc:hover{border-color:var(--pri)}
+.evc .dd{flex:none;width:52px;text-align:center;border-radius:10px;background:var(--pri-50);color:var(--pri);padding:6px 0;line-height:1.1}
+.evc .dd b{display:block;font-size:22px}.evc .dd span{font-size:11.5px;text-transform:uppercase;font-weight:600}
+.evc.sup .dd{background:var(--b-50);color:var(--b)}
+.evc.past .dd{background:var(--soft);color:var(--muted)}
+.evc .t{font-weight:600}
+.evc .cnt{font-size:12.5px;color:var(--muted);margin-top:4px;display:flex;gap:4px 10px;flex-wrap:wrap}
+.evc .cnt b{color:var(--ink)}
+.th-ev{all:unset;cursor:pointer;border-radius:6px;padding:2px 4px}.th-ev:hover{background:var(--pri-50);color:var(--pri)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+.seg button{all:unset;cursor:pointer;padding:5px 10px;font-size:12.5px;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button.on.ja{background:var(--g);color:#fff}.seg button.on.maaske{background:#f5cd1a}.seg button.on.nej{background:var(--r);color:#fff}
+.evp{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.evp:last-child{border-bottom:0}
+.kost{display:inline-block;font-size:11.5px;border-radius:5px;padding:1px 7px;background:#fff4e5;color:#8a4b00;margin:2px 3px 0 0}
+.kostrow{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.kostrow:last-child{border-bottom:0}
 .hsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
 @media print{body *{visibility:hidden!important}.cert,.cert *{visibility:visible!important}.cert{position:fixed;inset:0;margin:0;border-width:3px}}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1c2330;color:#fff;border-radius:8px;padding:9px 16px;z-index:40;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 @media (max-width:900px){
-  .app{grid-template-columns:1fr}
+  .app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
   /* Menu: kompakt bjælke øverst med vandret rulbar navigation */
   .side{position:sticky;top:0;z-index:15;height:auto;flex-direction:row;align-items:center;gap:6px;padding:8px 10px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .side::-webkit-scrollbar{display:none}
@@ -233,6 +253,10 @@ pre.code{background:#0f1720;color:#d5e1ee;border-radius:8px;padding:10px 12px;fo
   .obstep{grid-template-columns:26px 1fr}.obstep .acts{grid-column:2;justify-content:flex-start}
   .cert{padding:26px 18px;outline-offset:-8px}.cert h1{font-size:24px}.cert .nm{font-size:20px}.cert .sig{flex-direction:column;gap:18px;margin-top:26px}
   .kan{grid-template-columns:repeat(4,82vw);scroll-snap-type:x mandatory}.col{scroll-snap-align:start}
+  .evp{grid-template-columns:1fr auto;grid-template-areas:"nm att" "seg seg"}
+  .evp>div:first-child{grid-area:nm}.evp .seg{grid-area:seg;justify-self:start}.evp>.attc{grid-area:att}
+  .seg button{padding:8px 14px;font-size:14px}
+  .evcards{grid-template-columns:1fr}
   .toast{left:12px;right:12px;transform:none;text-align:center;bottom:calc(16px + env(safe-area-inset-bottom))}
 }
 </style>
@@ -299,6 +323,12 @@ const SUP_SEMS = [semShift(CUR_SEM, -1), CUR_SEM, semShift(CUR_SEM, 1)];
 
 const ATT = {deltog:'Deltog i aften', vagtplan:'Skrevet på vagtplan', ingen:'Hverken eller', '':'Ikke registreret'};
 const ATT_CYCLE = {'':'vagtplan', vagtplan:'deltog', deltog:'ingen', ingen:''};
+const ATT_CYCLE_SUP = {'':'deltog', deltog:'ingen', ingen:''};
+const EV_TYPES = {brobyggeraften: 'Brobyggeraften', supervision: 'Supervisionsaften'};
+const evType = e => e.type || 'brobyggeraften';
+const RSVP = {ja: 'Kommer', maaske: 'Måske', nej: 'Afbud'};
+/* Kost og allergener – kun det nødvendige til madbestilling. Slettes ved anonymisering. */
+const KOST = ['Vegetar','Vegansk','Pescetar','Halal','Uden svinekød','Glutenfri','Laktosefri','Nødder','Jordnødder','Æg','Fisk og skaldyr','Sesam','Soja'];
 const STATUS = {aktiv:['Aktiv','g'], pause:['Pause','y'], venteliste:['Venteliste','b'], stoppet:['Stoppet','x']};
 const PORTAL = {ingen:'Ingen adgang', inviteret:'Invitation sendt', aktiv:'Har portaladgang', fjernet:'Adgang fjernet', fejl:'Fejl'};
 const VL_TRIN = [['ny','Ny henvendelse'],['kontaktet','Kontaktet'],['inviteret','Inviteret til infoaften'],['klar','Klar til opstart']];
@@ -516,9 +546,35 @@ function ensureNumbers(){
 function anonymize(p){
   assignNr(p);
   p.navn = p.nr ? `Brobygger nr. ${p.nr}` : 'Anonymiseret brobygger';
-  p.email = ''; p.tlf = ''; p.adresse = ''; p.noter = []; p.praktisk = ''; p.praeferencer = ''; p.pronomen = '';
+  p.email = ''; p.tlf = ''; p.adresse = ''; p.noter = []; p.praktisk = ''; p.kost = []; p.praeferencer = ''; p.pronomen = '';
   p.opfolgning = null; p.anonymiseret = true;
   if (p.stop) p.stop.gdprSlettet = TODAY_ISO;
+}
+
+/* Supervisionsaftener, tilmeldinger og kost i demodata (også for eksisterende demodata i browseren) */
+function addEventExtras(){
+  const r = () => Math.random(), pk = a => a[Math.floor(r() * a.length)];
+  const map = {Vegetar: 'Vegetar', Pescetar: 'Pescetar', Laktoseintolerant: 'Laktosefri', Glutenallergi: 'Glutenfri'};
+  for (const p of S.personer){
+    if (!Array.isArray(p.kost)) p.kost = [];
+    if (map[p.praktisk]){ p.kost.push(map[p.praktisk]); p.praktisk = ''; }
+    if (!p.anonymiseret && r() < .12) p.kost.push(pk(['Vegetar','Vegetar','Vegansk','Halal','Uden svinekød','Glutenfri','Laktosefri','Nødder']));
+    p.kost = [...new Set(p.kost)];
+  }
+  for (const a of S.cfg.afdelinger){
+    if (!S.events.some(e => e.afdeling === a && evType(e) === 'supervision'))
+      for (const off of [-75, -18, 24]) S.events.push({id: uid(), afdeling: a, type: 'supervision', dato: isoAdd(off + Math.floor(r() * 5) - 2), titel: 'Supervisionsaften', tid: '17.00–19.00', sted: 'Mødelokalet'});
+    const act = S.personer.filter(p => p.afdeling === a && ['aktiv','pause'].includes(p.status));
+    for (const e of S.events.filter(e => e.afdeling === a)){
+      e.tid = e.tid || '17.30–20.00'; e.sted = e.sted || 'Fælleslokalet'; e.svar = e.svar || {};
+      if (e.ekstra == null) e.ekstra = 2;
+      if (e.dato > TODAY_ISO && !Object.keys(e.svar).length)
+        for (const p of act){ const x = r(); if (p.status === 'pause') { if (x < .3) e.svar[p.id] = 'nej'; continue; }
+          if (x < .48) e.svar[p.id] = 'ja'; else if (x < .62) e.svar[p.id] = 'maaske'; else if (x < .75) e.svar[p.id] = 'nej'; }
+      if (evType(e) === 'supervision' && e.dato <= TODAY_ISO)
+        for (const p of act) if (!p.fremmoede?.[e.id] && r() < .45){ p.fremmoede = p.fremmoede || {}; p.fremmoede[e.id] = 'deltog'; }
+    }
+  }
 }
 
 /* ---------- State ---------- */
@@ -530,9 +586,10 @@ function load(){
   const d = defaultCfg();
   for (const k of ['orgNavn','offboarding','skabeloner','anonDage']) if (S.cfg[k] == null) S.cfg[k] = d[k];
   if (!S.cfg.v2trin){ S.cfg.offboarding.trin = S.cfg.offboarding.trin.filter(t => !['materialer','udlaeg'].includes(t.id)); S.cfg.v2trin = 1; }
+  if (!S.cfg.v3ev){ addEventExtras(); S.cfg.v3ev = 1; }
   runDueAnon();
   S.ui = {view: 'overblik', afd: 'alle', statusTab: 'aktiv', q: '', prog: '', raad: '', portal: '', sort: 'navn', sel: new Set(), tpl: null,
-          open: null, dTab: 'info', huskType: '', aftenAfd: null, aftenTab: 'fremmoede', vlAar: 'alle', stopTab: 'offboarding'};
+          open: null, dTab: 'info', huskType: '', aftenAfd: null, aftenTab: 'aftener', event: null, evFilter: 'alle', vlAar: 'alle', stopTab: 'offboarding'};
 }
 function save(){
   ensureNumbers();
@@ -552,7 +609,8 @@ const inScope = p => afdScope() === 'alle' || p.afdeling === afdScope();
 const scoped = () => S.personer.filter(inScope);
 const getP = id => S.personer.find(p => p.id === id);
 const progName = k => (cfg().programmer.find(x => x.kode === k) || {}).navn || k;
-const eventsFor = a => S.events.filter(e => e.afdeling === a).sort((x, y) => x.dato.localeCompare(y.dato));
+const allEventsFor = a => S.events.filter(e => e.afdeling === a).sort((x, y) => x.dato.localeCompare(y.dato));
+const eventsFor = a => S.events.filter(e => e.afdeling === a && evType(e) === 'brobyggeraften').sort((x, y) => x.dato.localeCompare(y.dato));
 const pastEvents = a => eventsFor(a).filter(e => e.dato <= TODAY_ISO);
 const lastN = (a, n) => pastEvents(a).slice(-n);
 
@@ -847,7 +905,9 @@ function vAftener(){
   const evs = eventsFor(a).slice(-6);
   const P = S.personer.filter(p => p.afdeling === a && ['aktiv','pause'].includes(p.status)).sort((x, y) => x.navn.localeCompare(y.navn));
   const pick = showAfd() ? `<label class="small muted">Afdeling <select data-c="aftenAfd">${cfg().afdelinger.map(x => opt(x, x, a)).join('')}</select></label>` : '';
-  const tabs = `<div class="tabs">${[['fremmoede','Fremmøde på brobyggeraftener'],['supervision','Supervision']].map(([k, l]) => `<button class="tab ${S.ui.aftenTab === k ? 'on' : ''}" data-a="atab" data-v="${k}">${l}</button>`).join('')}</div>`;
+  if (S.ui.event){ const ev = S.events.find(e => e.id === S.ui.event); if (ev) return vEvent(ev); S.ui.event = null; }
+  const tabs = `<div class="tabs">${[['aftener','Aftener'],['fremmoede','Fremmøde på brobyggeraftener'],['supervision','Supervision']].map(([k, l]) => `<button class="tab ${S.ui.aftenTab === k ? 'on' : ''}" data-a="atab" data-v="${k}">${l}</button>`).join('')}</div>`;
+  if (S.ui.aftenTab === 'aftener') return tabs + vEventList(a, pick);
   if (S.ui.aftenTab === 'supervision'){
     return `${tabs}<div class="toolbar">${pick}<span class="muted small">Skriv fx “OK – aftale med Mette”, “Tilbudt 7/12”, “Gennemført”. Gemmes automatisk.</span></div>
     <div class="tw"><table class="att"><thead><tr><th>Navn</th><th>Status</th><th>Start</th>${SUP_SEMS.map(k => `<th>${semLabel(k)}${k === CUR_SEM ? ' (nu)' : ''}</th>`).join('')}</tr></thead><tbody>
@@ -859,7 +919,7 @@ function vAftener(){
     <span class="small"><i class="dot deltog"></i>Deltog i aften <i class="dot vagtplan" style="margin-left:8px"></i>Skrevet på vagtplan <i class="dot ingen" style="margin-left:8px"></i>Hverken eller</span>
     <span class="grow"></span><span class="small muted">Klik på en celle for at skifte</span>
     <button class="btn pri" data-a="new-event" data-v="${esc(a)}">+ Ny aften</button></div>
-  <div class="tw"><table class="att"><thead><tr><th>Navn</th><th>Status</th>${evs.map(e => `<th title="${esc(e.titel)}" style="text-align:center">${fmtShort(e.dato)}${e.dato > TODAY_ISO ? '<div class="small muted">kommende</div>' : ''}</th>`).join('')}<th class="num">Fremmøde</th></tr></thead><tbody>
+  <div class="tw"><table class="att"><thead><tr><th>Navn</th><th>Status</th>${evs.map(e => `<th title="${esc(e.titel)} – klik for at åbne" style="text-align:center"><button class="th-ev" data-a="ev-open" data-id="${e.id}">${fmtShort(e.dato)}</button>${e.dato > TODAY_ISO ? '<div class="small muted">kommende</div>' : ''}</th>`).join('')}<th class="num">Fremmøde</th></tr></thead><tbody>
     ${P.map(p => {
       const past = evs.filter(e => e.dato <= TODAY_ISO), d = past.filter(e => ['deltog','vagtplan'].includes(p.fremmoede?.[e.id])).length;
       return `<tr><td><span class="link" data-a="open" data-id="${p.id}">${esc(p.navn)}</span></td><td>${chipStatus(p.status)}</td>
@@ -867,6 +927,86 @@ function vAftener(){
       <td class="num small">${past.length ? d + '/' + past.length : ''}</td></tr>`; }).join('') || `<tr><td colspan="9" class="empty">Ingen aktive brobyggere i ${esc(a)}.</td></tr>`}
     <tr><td colspan="2" class="small muted"><b>I alt deltog / vagtplan</b></td>${evs.map(e => `<td style="text-align:center" class="small">${P.filter(p => p.fremmoede?.[e.id] === 'deltog').length} / ${P.filter(p => p.fremmoede?.[e.id] === 'vagtplan').length}</td>`).join('')}<td></td></tr>
     </tbody></table></div>`;
+}
+
+/* ---------- Aftener: liste og detaljer ---------- */
+const evPeople = e => { const ids = new Set(Object.keys(e.svar || {}));
+  return S.personer.filter(p => p.afdeling === e.afdeling && !p.anonymiseret && (['aktiv','pause'].includes(p.status) || ids.has(p.id) || p.fremmoede?.[e.id]))
+    .sort((x, y) => x.navn.localeCompare(y.navn)); };
+function evCounts(e){
+  const P = evPeople(e), sv = e.svar || {}, c = {ja: 0, maaske: 0, nej: 0, ingen: 0, deltog: 0, vagtplan: 0, kost: 0};
+  for (const p of P){ c[sv[p.id] || 'ingen']++; const f = p.fremmoede?.[e.id]; if (f === 'deltog' || f === 'vagtplan') c[f]++;
+    if (['ja','maaske'].includes(sv[p.id]) && ((p.kost || []).length || p.praktisk)) c.kost++; }
+  return c;
+}
+function evCard(e){
+  const c = evCounts(e), past = e.dato < TODAY_ISO, d = parseISO(e.dato);
+  const cnt = past
+    ? `<span><b>${c.deltog}</b> deltog</span>${evType(e) === 'brobyggeraften' ? `<span><b>${c.vagtplan}</b> vagtplan</span>` : ''}${c.ja ? `<span><b>${c.ja}</b> havde tilmeldt</span>` : ''}`
+    : `<span><b>${c.ja}</b> kommer</span><span><b>${c.maaske}</b> måske</span><span><b>${c.nej}</b> afbud</span><span><b>${c.ingen}</b> ikke svaret</span>${c.kost ? `<span>🍽 <b>${c.kost}</b> med kostbehov</span>` : ''}`;
+  return `<button class="evc ${evType(e) === 'supervision' ? 'sup' : ''} ${past ? 'past' : ''}" data-a="ev-open" data-id="${e.id}">
+    <div class="dd"><b>${d.getDate()}</b><span>${d.toLocaleDateString('da-DK', {month: 'short'}).replace('.', '')}</span></div>
+    <div style="min-width:0"><div class="t">${esc(e.titel)}</div><div class="small muted">${esc(EV_TYPES[evType(e)])}${e.tid ? ' · ' + esc(e.tid) : ''}${e.sted ? ' · ' + esc(e.sted) : ''} · ${relDate(e.dato)}</div><div class="cnt">${cnt}</div></div></button>`;
+}
+function vEventList(a, pick){
+  const all = allEventsFor(a), up = all.filter(e => e.dato >= TODAY_ISO), past = all.filter(e => e.dato < TODAY_ISO).reverse().slice(0, 6);
+  return `<div class="toolbar">${pick}<span class="grow"></span>
+    <button class="btn" data-a="new-event" data-v="${esc(a)}" data-t="supervision">+ Supervisionsaften</button>
+    <button class="btn pri" data-a="new-event" data-v="${esc(a)}" data-t="brobyggeraften">+ Brobyggeraften</button></div>
+  <div class="sec">Kommende</div>
+  ${up.length ? `<div class="evcards">${up.map(evCard).join('')}</div>` : '<div class="card empty">Ingen kommende aftener. Opret en ovenfor.</div>'}
+  <div class="sec" style="margin-top:22px">Seneste</div>
+  ${past.length ? `<div class="evcards">${past.map(evCard).join('')}</div>` : '<div class="muted small">Ingen afholdte aftener endnu.</div>'}`;
+}
+function vEvent(e){
+  const P = evPeople(e), sv = e.svar || {}, c = evCounts(e), sup = evType(e) === 'supervision', started = e.dato <= TODAY_ISO;
+  const fl = S.ui.evFilter, L = fl === 'alle' ? P : P.filter(p => (sv[p.id] || 'ingen') === fl);
+  // Kost: tæl blandt dem der kommer (og vis måske særskilt)
+  const kost = {}, andet = [];
+  for (const p of P){ const s = sv[p.id]; if (!['ja','maaske'].includes(s)) continue;
+    for (const k of p.kost || []){ (kost[k] = kost[k] || {ja: [], maaske: []})[s].push(p.navn); }
+    if (p.praktisk) andet.push(`${esc(p.navn)}${s === 'maaske' ? ' (måske)' : ''}: ${esc(p.praktisk)}`); }
+  const kostRows = Object.entries(kost).sort((x, y) => (y[1].ja.length + y[1].maaske.length) - (x[1].ja.length + x[1].maaske.length));
+  const ext = +e.ekstra || 0;
+  const tile = (n, l, cls, f) => `<div class="tile ${cls}" ${f ? `data-a="ev-filter" data-v="${f}"` : ''} style="${f && fl === f ? 'outline:2px solid var(--pri)' : ''}"><div class="n">${n}</div><div class="l">${l}</div></div>`;
+  const attBtn = p => { const v = p.fremmoede?.[e.id] || ''; return `<button class="cell ${v}" data-a="cyc" data-id="${p.id}" data-ev="${e.id}" title="${ATT[v]}">${v === 'deltog' ? '✓' : v === 'vagtplan' ? 'V' : v === 'ingen' ? '–' : ''}</button>`; };
+  return `<div class="row" style="margin-bottom:12px"><button class="btn sm ghost" data-a="ev-close">← Alle aftener</button><span class="grow"></span>
+    <button class="btn sm red" data-a="ev-del" data-id="${e.id}">Slet aften</button></div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="row" style="align-items:flex-start"><div class="grow"><span class="st ${sup ? 'b' : 'g'}">${esc(EV_TYPES[evType(e)])}</span>
+      <h2 style="font-size:20px;margin:8px 0 2px">${esc(e.titel)}</h2><div class="muted">${fmt(e.dato)}${e.tid ? ' · ' + esc(e.tid) : ''}${e.sted ? ' · ' + esc(e.sted) : ''} · ${esc(e.afdeling)} · ${relDate(e.dato)}</div></div></div>
+    <div class="fgrid" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+      <div class="f"><label>Titel</label><input type="text" data-evf="titel" value="${esc(e.titel)}"></div>
+      <div class="f"><label>Dato</label><input type="date" data-evf="dato" value="${e.dato}"></div>
+      <div class="f"><label>Tidspunkt</label><input type="text" data-evf="tid" value="${esc(e.tid || '')}" placeholder="fx 17.30–20.00"></div>
+      <div class="f"><label>Sted</label><input type="text" data-evf="sted" value="${esc(e.sted || '')}"></div>
+      <div class="f full"><label>Note (fx program, oplægsholder, menu)</label><textarea rows="2" data-evf="note">${esc(e.note || '')}</textarea></div>
+    </div></div>
+  <div class="tiles">
+    ${tile(c.ja, 'Kommer', 'g', 'ja')}${tile(c.maaske, 'Måske', 'y', 'maaske')}${tile(c.nej, 'Afbud', 'r', 'nej')}${tile(c.ingen, 'Ikke svaret', '', 'ingen')}
+    ${started ? tile(c.deltog, sup ? 'Deltog' : 'Deltog (+ ' + c.vagtplan + ' vagtplan)', 'b') : tile(c.ja + ext + (c.maaske ? '–' + (c.ja + ext + c.maaske) : ''), 'Til mad i alt', 'b')}
+  </div>
+  <div class="grid g2" style="margin-bottom:16px;align-items:start">
+    <div class="card"><h2>🍽 Kost og allergener <span class="muted small">blandt dem der kommer</span></h2>
+      ${kostRows.length ? kostRows.map(([k, v]) => `<div class="kostrow"><span><b>${esc(k)}</b><div class="small muted">${v.ja.map(esc).join(', ')}${v.maaske.length ? `${v.ja.length ? ', ' : ''}<i>${v.maaske.map(esc).join(', ')} (måske)</i>` : ''}</div></span><span style="white-space:nowrap"><b>${v.ja.length}</b>${v.maaske.length ? ` <span class="muted">+${v.maaske.length} måske</span>` : ''}</span></div>`).join('') : '<div class="muted small">Ingen kostbehov registreret blandt tilmeldte.</div>'}
+      ${andet.length ? `<div class="sec">Andet</div>${andet.map(x => `<div class="small" style="margin:4px 0">${x}</div>`).join('')}` : ''}
+      <p class="small muted" style="margin:12px 0 0">Kostbehov rettes på den enkeltes profil.</p></div>
+    <div class="card"><h2>Andre deltagere og udsendelse</h2>
+      <div class="f" style="max-width:260px"><label>Andre deltagere (rådgivere, oplægsholdere)</label><input type="number" min="0" data-evf="ekstra" value="${ext}"></div>
+      <div class="row" style="margin-top:14px;gap:6px">
+        <button class="btn sm" data-a="ev-mail" data-v="ingen">✉ Mail til ikke svaret (${c.ingen})</button>
+        <button class="btn sm" data-a="ev-mail" data-v="ja">✉ Mail til tilmeldte (${c.ja})</button>
+        <button class="btn sm" data-a="ev-mail" data-v="maaske">✉ Mail til måske (${c.maaske})</button>
+        <button class="btn sm" data-a="ev-copy">Kopiér deltagerliste</button></div></div>
+  </div>
+  <div class="card" style="padding:0">
+    <div class="row" style="padding:12px 12px 8px;gap:6px">${[['alle', 'Alle', P.length], ['ja', 'Kommer', c.ja], ['maaske', 'Måske', c.maaske], ['nej', 'Afbud', c.nej], ['ingen', 'Ikke svaret', c.ingen]].map(([k, l, n]) => `<button class="chipf ${fl === k ? 'on' : ''}" data-a="ev-filter" data-v="${k}">${l} (${n})</button>`).join('')}
+      <span class="grow"></span>${started ? `<span class="small muted">Fremmøde: klik på feltet${sup ? '' : ' (V = vagtplan)'}</span>` : ''}</div>
+    ${L.map(p => `<div class="evp"><div style="min-width:0"><span class="link" data-a="open" data-id="${p.id}">${esc(p.navn)}</span> ${p.status !== 'aktiv' ? chipStatus(p.status) : ''}
+        <div>${(p.kost || []).map(k => `<span class="kost">${esc(k)}</span>`).join('')}${p.praktisk ? `<span class="kost" title="${esc(p.praktisk)}">Andet</span>` : ''}</div></div>
+      <div class="seg">${Object.entries(RSVP).map(([k, l]) => `<button class="${k} ${sv[p.id] === k ? 'on' : ''}" data-a="rsvp" data-id="${p.id}" data-ev="${e.id}" data-v="${k}">${l}</button>`).join('')}</div>
+      <div class="attc">${started ? attBtn(p) : ''}</div></div>`).join('') || '<div class="empty">Ingen i denne gruppe.</div>'}
+  </div>`;
 }
 
 /* ---------- Venteliste ---------- */
@@ -1088,7 +1228,8 @@ function drawerInfo(p){
     ${f('Startet hos os', 'startSemester')}
     <div class="f"><label>Sprog (adskil med komma)</label><input type="text" data-f="sprog" data-type="list" value="${esc((p.sprog || []).join(', '))}" ${dis}></div>
     <div class="f full"><label>Præferencer ift. brobygninger</label><textarea rows="2" data-f="praeferencer" ${dis}>${esc(p.praeferencer || '')}</textarea></div>
-    ${f('Praktisk (fx kost)', 'praktisk', 'text', 'full')}
+    <div class="f full"><label>Kost og allergener <span class="muted" style="font-weight:400">– kun til madbestilling</span></label>${KOST.map(k => `<button class="tog ${(p.kost || []).includes(k) ? 'on' : ''}" data-a="toggle-kost" data-id="${p.id}" data-v="${esc(k)}" ${dis}>${esc(k)}</button>`).join('')}</div>
+    ${f('Andet praktisk (fx andre allergier)', 'praktisk', 'text', 'full')}
     <div class="f full"><label class="row" style="color:var(--ink)"><input type="checkbox" data-f="fotosamtykke" ${p.fotosamtykke ? 'checked' : ''} ${dis}> Fotosamtykke</label></div>
   </div>
   <p class="small muted" style="margin-top:14px">Brobygger-nr. ${p.nr || '–'} · oprettet ${fmt(p.oprettet)} · sidste kontakt ${fmt(p.sidstKontakt) || '–'}</p>`;
@@ -1283,10 +1424,15 @@ function convertModal(p){
   <div class="acts"><button class="btn" data-a="modal-close">Annullér</button><button class="btn pri" data-a="convert-ok" data-id="${p.id}">Opret</button></div>`);
 }
 
-function eventModal(afd){
+function eventModal(afd, type){
+  type = type || 'brobyggeraften';
   modal(`<h3>Ny aften – ${esc(afd)}</h3>
-  <div class="fgrid" style="margin-top:12px"><div class="f"><label>Dato</label><input type="date" id="m_dato" value="${isoAdd(14)}"></div>
-  <div class="f"><label>Titel</label><input type="text" id="m_titel" value="Brobyggeraften"></div></div>
+  <div class="fgrid" style="margin-top:12px">
+  <div class="f"><label>Type</label><select id="m_type">${Object.entries(EV_TYPES).map(([k, l]) => opt(k, l, type)).join('')}</select></div>
+  <div class="f"><label>Dato</label><input type="date" id="m_dato" value="${isoAdd(14)}"></div>
+  <div class="f"><label>Titel</label><input type="text" id="m_titel" value="${esc(EV_TYPES[type])}"></div>
+  <div class="f"><label>Tidspunkt</label><input type="text" id="m_tid" value="${type === 'supervision' ? '17.00–19.00' : '17.30–20.00'}"></div>
+  <div class="f full"><label>Sted</label><input type="text" id="m_sted"></div></div>
   <div class="acts"><button class="btn" data-a="modal-close">Annullér</button><button class="btn pri" data-a="event-ok" data-v="${esc(afd)}">Opret</button></div>`);
 }
 
@@ -1554,14 +1700,14 @@ function slutISO(s){
 
 /* ---------- Handlinger ---------- */
 const A = {
-  view: el => { S.ui.view = el.dataset.v; S.ui.sel.clear(); render(); window.scrollTo(0, 0); },
+  view: el => { S.ui.view = el.dataset.v; S.ui.event = null; S.ui.sel.clear(); render(); window.scrollTo(0, 0); },
   'pick-afd': el => { S.ui.afd = el.dataset.v; render(); },
   'goto-list': el => { S.ui.view = 'brobyggere'; S.ui.statusTab = el.dataset.v; render(); },
   open: (el, e) => { if (e.target.closest('a,input,button:not([data-a=open])')) return; openDrawer(el.dataset.id); },
   'close-drawer': () => closeDrawer(),
   dtab: el => { S.ui.dTab = el.dataset.v; renderDrawer(); },
   stab: el => { S.ui.statusTab = el.dataset.v; S.ui.sel.clear(); render(); },
-  atab: el => { S.ui.aftenTab = el.dataset.v; render(); },
+  atab: el => { S.ui.aftenTab = el.dataset.v; S.ui.event = null; render(); },
   sotab: el => { S.ui.stopTab = el.dataset.v; render(); },
   'husk-type': el => { S.ui.huskType = el.dataset.v; render(); },
   sel: (el, e) => { e.stopPropagation(); const id = el.dataset.id; el.checked ? S.ui.sel.add(id) : S.ui.sel.delete(id); render(); },
@@ -1642,10 +1788,31 @@ const A = {
   'husk-snooze': el => { const p = getP(el.dataset.id), t = el.dataset.t; if (t === 'opf' && p.opfolgning) p.opfolgning.dato = isoAdd(7); else { p.snooze = p.snooze || {}; p.snooze[t] = isoAdd(t === 'portal-mangler' ? 30 : 7); } save(); render(); toast('Udsat'); },
   'add-note': el => { const p = getP(el.dataset.id), t = mv('noteTxt'); if (!t) return; addNote(p, t); if (mv('noteKontakt')) p.sidstKontakt = TODAY_ISO; save(); renderDrawer(); render(); },
   'toggle-prog': el => { const p = getP(el.dataset.id), k = el.dataset.v; p.programmer = p.programmer || []; p.programmer = p.programmer.includes(k) ? p.programmer.filter(x => x !== k) : [...p.programmer, k]; save(); renderDrawer(); render(); },
-  cyc: el => { const p = getP(el.dataset.id), ev = el.dataset.ev; p.fremmoede = p.fremmoede || {}; const v = ATT_CYCLE[p.fremmoede[ev] || '']; if (v) p.fremmoede[ev] = v; else delete p.fremmoede[ev]; save(); render(); renderDrawer(); },
+  cyc: el => { const p = getP(el.dataset.id), ev = el.dataset.ev, E = S.events.find(e => e.id === ev), sup = E && evType(E) === 'supervision'; p.fremmoede = p.fremmoede || {}; const v = (sup ? ATT_CYCLE_SUP : ATT_CYCLE)[p.fremmoede[ev] || ''];
+    if (sup && v === 'deltog'){ const k = semKort(parseISO(E.dato)); p.supervision = p.supervision || {}; if (!/gennemført/i.test(p.supervision[k] || '')) p.supervision[k] = 'Gennemført ' + fmtShort(E.dato); } if (v) p.fremmoede[ev] = v; else delete p.fremmoede[ev]; save(); render(); renderDrawer(); },
   'antal-plus': el => { const p = getP(el.dataset.id); p.antal = (p.antal || 0) + 1; save(); renderDrawer(); render(); },
-  'new-event': el => eventModal(el.dataset.v),
-  'event-ok': el => { const d = mv('m_dato'); if (!d) return; S.events.push({id: uid(), afdeling: el.dataset.v, dato: d, titel: mv('m_titel') || 'Brobyggeraften'}); save(); closeModal(); render(); toast('Aften oprettet'); },
+  'new-event': el => eventModal(el.dataset.v, el.dataset.t),
+  'event-ok': el => { const d = mv('m_dato'); if (!d) return; const type = mv('m_type') || 'brobyggeraften';
+    const ev = {id: uid(), afdeling: el.dataset.v, type, dato: d, titel: mv('m_titel') || EV_TYPES[type], tid: mv('m_tid'), sted: mv('m_sted'), svar: {}, ekstra: 0};
+    S.events.push(ev); save(); closeModal(); S.ui.view = 'aftener'; S.ui.event = ev.id; S.ui.evFilter = 'alle'; render(); window.scrollTo(0, 0); toast('Aften oprettet'); },
+  'ev-open': el => { S.ui.view = 'aftener'; S.ui.event = el.dataset.id; S.ui.evFilter = 'alle'; const ev = S.events.find(e => e.id === el.dataset.id); if (ev && showAfd()) S.ui.aftenAfd = ev.afdeling; render(); window.scrollTo(0, 0); },
+  'ev-close': () => { S.ui.event = null; S.ui.aftenTab = 'aftener'; render(); },
+  'ev-filter': el => { S.ui.evFilter = S.ui.evFilter === el.dataset.v ? 'alle' : el.dataset.v; render(); },
+  rsvp: el => { const ev = S.events.find(e => e.id === el.dataset.ev); ev.svar = ev.svar || {}; const id = el.dataset.id;
+    if (ev.svar[id] === el.dataset.v) delete ev.svar[id]; else ev.svar[id] = el.dataset.v; save(); render(); },
+  'ev-mail': el => { const ev = S.events.find(e => e.id === S.ui.event), k = el.dataset.v, sv = ev.svar || {};
+    mailModal(evPeople(ev).filter(p => (sv[p.id] || 'ingen') === k && p.status !== 'stoppet'), ({ingen: 'der ikke har svaret', ja: 'tilmeldte', maaske: 'der har svaret måske'})[k]);
+    const sj = $('#mailSubj'); if (sj){ sj.value = `${ev.titel} ${fmtShort(ev.dato)}`; mailModalLinks(); } },
+  'ev-copy': async () => { const ev = S.events.find(e => e.id === S.ui.event), sv = ev.svar || {};
+    const lines = [`${ev.titel} – ${fmt(ev.dato)}${ev.tid ? ' ' + ev.tid : ''}${ev.sted ? ', ' + ev.sted : ''}`, ''];
+    for (const [k, l] of [['ja', 'Kommer'], ['maaske', 'Måske'], ['nej', 'Afbud']]){
+      const L = evPeople(ev).filter(p => sv[p.id] === k); lines.push(`${l} (${L.length}):`);
+      L.forEach(p => lines.push(`- ${p.navn}${(p.kost || []).length ? ' – ' + p.kost.join(', ') : ''}${p.praktisk ? ' – ' + p.praktisk : ''}`)); lines.push(''); }
+    if (+ev.ekstra) lines.push(`Andre deltagere: ${ev.ekstra}`);
+    const t = lines.join('\n'); try { await navigator.clipboard.writeText(t); toast('Deltagerliste kopieret'); } catch { modal(`<h3>Deltagerliste</h3><textarea rows="14" readonly>${esc(t)}</textarea><div class="acts"><button class="btn" data-a="modal-close">Luk</button></div>`); } },
+  'ev-del': async el => { const ev = S.events.find(e => e.id === el.dataset.id); if (!await ask(`Slet ${ev.titel} ${fmt(ev.dato)}?\nTilmeldinger og fremmøde for aftenen slettes også.`, 'Slet aften', true)) return;
+    S.events = S.events.filter(e => e !== ev); S.personer.forEach(p => { if (p.fremmoede) delete p.fremmoede[ev.id]; }); S.ui.event = null; save(); render(); toast('Aften slettet'); },
+  'toggle-kost': el => { const p = getP(el.dataset.id), k = el.dataset.v; p.kost = p.kost || []; p.kost = p.kost.includes(k) ? p.kost.filter(x => x !== k) : [...p.kost, k]; save(); renderDrawer(); render(); },
   'new-person': el => personModal(el.dataset.v),
   'person-ok': el => {
     const navn = mv('m_navn'); if (!navn){ $('#m_navn').focus(); return; }
@@ -1724,6 +1891,10 @@ document.addEventListener('change', e => {
     save(); render(); if (['afdeling','pause.til','stop.aarsag','venteliste.trin','kontaktperson','navn'].includes(el.dataset.f)) renderDrawer();
     toast('Gemt'); return;
   }
+  // Felter på aftensiden
+  if (el.dataset.evf){ const ev = S.events.find(e => e.id === S.ui.event); if (!ev) return; const k = el.dataset.evf;
+    let v = el.value.trim(); if (k === 'ekstra') v = Math.max(0, +v || 0); if (k === 'dato' && !v) return; if (k === 'titel' && !v) return;
+    ev[k] = v; save(); render(); toast('Gemt'); return; }
   // Supervision i tabel
   if (el.dataset.pf){ const p = getP(el.dataset.id); setPath(p, el.dataset.pf, el.value.trim()); save(); toast('Gemt'); return; }
   // Indstillinger
