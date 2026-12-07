@@ -1417,13 +1417,14 @@ function ask(msg, ok = 'OK', danger = false){
 }
 function toCSV(list){
   const cols = [['Status', p => STATUS[p.status]?.[0]], ['Navn', p => p.navn], ['Afdeling', p => p.afdeling], ['Program', p => (p.programmer || []).join('/')], ['Pronomen', p => p.pronomen], ['Uddannelse', p => p.uddannelse], ['Semester', p => p.semester], ['Brobygger-nr.', p => p.nr], ['Telefon', p => p.tlf], ['E-mail', p => p.email], ['Adresse', p => p.adresse], ['Sprog', p => (p.sprog || []).join(', ')], ['Præferencer', p => p.praeferencer], ['Praktisk', p => p.praktisk], ['Startet', p => p.startSemester], ['Kontaktperson', p => p.kontaktperson], ['Antal brobygninger', p => p.antal], ...SUP_SEMS.map(k => ['Supervision ' + k, p => p.supervision?.[k]]), ['Pause til', p => p.pause?.til], ['Pause årsag', p => p.pause?.aarsag], ['Stoppet', p => p.stop?.dato], ['Stop-årsag', p => p.stop?.aarsag], ['Portal', p => PORTAL[p.entra?.status || 'ingen']], ['Opfølgning', p => p.opfolgning?.dato], ['Opfølgning note', p => p.opfolgning?.note], ['Seneste note', p => p.noter?.[0]?.tekst]];
-  const q = v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  // Tekst der starter med = + - @ (eller tab/CR) kan køre som formel i Excel → foranstil ' (CSV-injektion)
+  const q = v => { let s = String(v ?? ''); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   return '﻿' + [cols.map(c => c[0]).join(';'), ...list.map(p => cols.map(c => q(c[1](p))).join(';'))].join('\r\n');
 }
 
 async function loadXLSX(){
   if (window.XLSX) return;
-  await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = res; s.onerror = () => rej(new Error('Kunne ikke hente Excel-læseren (kræver internet).')); document.head.appendChild(s); });
+  await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.integrity = 'sha512-r22gChDnGvBylk90+2e/ycr3RVrDi8DIOkIGNhJlKfuyQM4tIRAI062MaV8sfjQKYVGjOBaZBOA87z+IhZE9DA=='; s.crossOrigin = 'anonymous'; s.referrerPolicy = 'no-referrer'; s.onload = res; s.onerror = () => rej(new Error('Kunne ikke hente Excel-læseren (kræver internet).')); document.head.appendChild(s); });
 }
 const normH = h => String(h ?? '').toLowerCase().replace(/[\s\-_.]/g, '');
 const PROG_RE = /VF-?STUD|SBB|SOB|TKB|FBB|BB|PH/gi;
