@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brobygger CRM – demo</title>
+<style>
+:root{
+  --bg:#f5f6f8;--panel:#fff;--ink:#1c2330;--muted:#667085;--line:#e3e6eb;--soft:#f0f2f5;
+  --pri:#0e6b68;--pri-d:#0a5552;--pri-50:#e6f2f1;
+  --g:#16a34a;--g-50:#e8f6ed;--y:#d4a106;--y-50:#fdf6dc;--r:#d92d20;--r-50:#fdecea;--b:#2563eb;--b-50:#e8effd;
+  --rad:10px;--sh:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--pri)}
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+/* Sidebar */
+.side{background:#10302f;color:#d6e6e4;padding:18px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.brand{font-weight:700;color:#fff;font-size:16px;padding:4px 10px 2px}
+.brand small{display:block;font-weight:400;color:#8fb3b0;font-size:12px}
+.demo-badge{margin:8px 10px 14px;font-size:11px;background:#f4c542;color:#3b2d00;border-radius:6px;padding:3px 8px;display:inline-block;width:max-content}
+.nav{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;color:#d6e6e4}
+.nav:hover{background:rgba(255,255,255,.07)}
+.nav.on{background:rgba(255,255,255,.14);color:#fff;font-weight:600}
+.nav .bd{background:#e5484d;color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;font-weight:600}
+.side .foot{margin-top:auto;font-size:11.5px;color:#8fb3b0;padding:0 10px}
+/* Main */
+.main{min-width:0;display:flex;flex-direction:column}
+.top{display:flex;gap:12px;align-items:center;padding:12px 24px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.top h1{font-size:18px;margin:0 auto 0 0}
+.top label{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.content{padding:20px 24px 60px;max-width:1400px;width:100%}
+select,input[type=text],input[type=email],input[type=tel],input[type=date],input[type=number],input[type=search],textarea{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff;min-width:0}
+textarea{width:100%;resize:vertical}
+select:focus,input:focus,textarea:focus{outline:2px solid var(--pri-50);border-color:var(--pri)}
+.btn{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.pri:hover{background:var(--pri-d)}
+.btn.red{color:var(--r);border-color:#f3c1bc}
+.btn.red:hover{background:var(--r-50)}
+.btn.sm{padding:4px 9px;font-size:12.5px}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.link{cursor:pointer;color:var(--ink);font-weight:600}
+.link:hover{color:var(--pri);text-decoration:underline}
+a.mail{color:var(--pri);text-decoration:none;display:inline-block;margin-top:2px}
+a.mail:hover{text-decoration:underline}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--rad);box-shadow:var(--sh);padding:16px}
+.card h2{font-size:15px;margin:0 0 12px}
+.card h2 .muted{font-weight:400}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:repeat(3,1fr)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--rad);padding:14px 16px;box-shadow:var(--sh);cursor:pointer}
+.tile .n{font-size:28px;font-weight:700;line-height:1.1}
+.tile .l{color:var(--muted);font-size:12.5px}
+.tile.g .n{color:var(--g)}.tile.y .n{color:#a67c00}.tile.b .n{color:var(--b)}.tile.r .n{color:var(--r)}
+/* chips */
+.st{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px}
+.st.g{background:var(--g-50);color:#11733a}.st.y{background:var(--y-50);color:#7a5c00}.st.b{background:var(--b-50);color:#1d4ed8}.st.x{background:var(--soft);color:#555}
+.pg{display:inline-block;font-size:11px;font-weight:600;border:1px solid var(--line);border-radius:5px;padding:0 5px;margin:1px 3px 1px 0;background:#fafbfc}
+.tag{display:inline-block;font-size:11.5px;border-radius:5px;padding:1px 7px;background:var(--soft);margin:1px 3px 1px 0}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:3px;border:1.5px solid #c8cdd4;vertical-align:middle}
+.dot.deltog{background:var(--g);border-color:var(--g)}.dot.vagtplan{background:#f2c500;border-color:#e0b600}.dot.ingen{background:var(--r);border-color:var(--r)}
+.portal{font-size:12px;white-space:nowrap}
+.portal.aktiv{color:var(--g)}.portal.inviteret{color:#a67c00}.portal.ingen,.portal.fjernet{color:var(--muted)}.portal.fejl{color:var(--r)}
+/* tabs */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;flex-wrap:wrap}
+.tab{all:unset;cursor:pointer;padding:8px 12px;border-bottom:2px solid transparent;color:var(--muted);font-weight:500}
+.tab.on{color:var(--ink);border-color:var(--pri)}
+.tab .c{font-size:11.5px;background:var(--soft);border-radius:999px;padding:0 7px;margin-left:5px}
+/* table */
+.tw{overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--rad);box-shadow:var(--sh)}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;color:var(--muted);font-weight:600;background:#fafbfc;position:sticky;top:0;white-space:nowrap}
+tbody tr:hover{background:#fafcfc}
+tbody tr.click{cursor:pointer}
+tr.sel{background:var(--pri-50)!important}
+td.num,th.num{text-align:right}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar input[type=search]{width:240px}
+.bulk{display:flex;gap:8px;align-items:center;background:var(--pri-50);border:1px solid #bfdcd9;border-radius:8px;padding:8px 12px;margin-bottom:12px}
+/* huskeliste */
+.husk{display:grid;grid-template-columns:4px 1fr auto auto;gap:12px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.husk:last-child{border-bottom:0}
+.husk .bar{align-self:stretch;border-radius:3px;background:#c8cdd4}
+.husk.p0 .bar{background:var(--r)}.husk.p1 .bar{background:#f08c00}.husk.p2 .bar{background:#f2c500}.husk.p3 .bar{background:#9aa4b2}
+.husk .why{font-size:13px;color:#3d4756}
+.husk .when{font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
+.husk .when.over{color:var(--r);font-weight:600}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.chipf{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12.5px;background:#fff}
+.chipf.on{background:var(--ink);border-color:var(--ink);color:#fff}
+/* bars */
+.hbar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:12.5px}
+.hbar .lb{width:190px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbar .tr{flex:1;background:var(--soft);border-radius:4px;height:14px;overflow:hidden;display:flex}
+.hbar .tr i{display:block;height:100%}
+.hbar .v{width:34px;text-align:right;color:var(--muted)}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(16,24,40,.28);z-index:20;display:none}
+.scrim.open{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);background:#fff;z-index:21;box-shadow:-8px 0 30px rgba(16,24,40,.15);transform:translateX(105%);transition:transform .18s ease;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.dh{padding:16px 20px 0;border-bottom:1px solid var(--line)}
+.dh h3{margin:0;font-size:19px}
+.db{padding:16px 20px 40px;overflow:auto;flex:1}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.fgrid .full{grid-column:1/-1}
+.f label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:500}
+.f input,.f select,.f textarea{width:100%}
+.f input[type=checkbox],.f input[type=radio]{width:auto;margin:0}
+a.btn{text-decoration:none;color:inherit;display:inline-block}
+a.btn.pri{color:#fff}
+.sec{margin:18px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+.box{border:1px solid var(--line);border-radius:8px;padding:12px;background:#fbfcfc}
+.box.y{background:var(--y-50);border-color:#f0dc9b}.box.r{background:var(--r-50);border-color:#f3c1bc}.box.g{background:var(--g-50);border-color:#bfe5cc}
+.note{border-left:3px solid var(--pri);padding:6px 10px;margin:8px 0;background:#fafbfc;border-radius:0 6px 6px 0}
+.note .m{font-size:11.5px;color:var(--muted)}
+.tog{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:6px;padding:3px 9px;font-size:12.5px;margin:0 4px 4px 0;display:inline-block}
+.tog.on{background:var(--pri);border-color:var(--pri);color:#fff}
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(16,24,40,.4);z-index:30;display:flex;align-items:flex-start;justify-content:center;padding:60px 16px;overflow:auto}
+.modal{background:#fff;border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.25);width:min(560px,100%);padding:20px 22px}
+.modal.wide{width:min(760px,100%)}
+.modal h3{margin:0 0 4px;font-size:17px}
+.modal .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+pre.code{background:#0f1720;color:#d5e1ee;border-radius:8px;padding:10px 12px;font-size:11.5px;overflow:auto;max-height:260px}
+.step{display:flex;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.step .ic{width:18px;text-align:center}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid #c8cdd4;border-top-color:var(--pri);border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* attendance grid */
+.att td,.att th{padding:6px 8px}
+.cell{all:unset;cursor:pointer;display:inline-flex;width:26px;height:22px;border-radius:5px;border:1px solid var(--line);align-items:center;justify-content:center;font-size:11px}
+.cell.deltog{background:var(--g);border-color:var(--g);color:#fff}
+.cell.vagtplan{background:#f5cd1a;border-color:#e0b600}
+.cell.ingen{background:var(--r);border-color:var(--r);color:#fff}
+.att input{width:100%;min-width:140px;font-size:12.5px;padding:4px 7px}
+/* kanban */
+.kan{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:12px;overflow:auto}
+.col{background:#eef0f3;border-radius:10px;padding:10px;min-height:200px}
+.col h4{margin:2px 4px 10px;font-size:13px;display:flex;justify-content:space-between}
+.kc{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px;box-shadow:var(--sh)}
+.kc .t{font-weight:600}
+.kc .acts{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}
+.quote{border-left:3px solid #c8cdd4;padding:4px 12px;margin:10px 0;color:#3d4756;font-style:italic}
+/* offboarding */
+.obstep{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.obstep .ck{all:unset;cursor:pointer;width:22px;height:22px;border-radius:50%;border:2px solid #c8cdd4;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;margin-top:1px}
+.obstep.done .ck{background:var(--g);border-color:var(--g)}
+.obstep.done .tt{color:var(--muted);text-decoration:line-through}
+.obstep .tt{font-weight:600}
+.obstep .acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.tagf{font-size:10.5px;border-radius:4px;padding:0 5px;background:var(--b-50);color:#1d4ed8;margin-left:6px;font-weight:600;vertical-align:middle}
+.prog{height:8px;background:var(--soft);border-radius:4px;overflow:hidden}.prog i{display:block;height:100%;background:var(--pri)}
+.cert{background:#fff;color:#1c2330;border:2px solid var(--pri);outline:6px solid var(--pri-50);outline-offset:-12px;padding:46px 54px;text-align:center;font-family:Georgia,"Times New Roman",serif;margin:12px 0}
+.cert .org{font:600 12px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--pri)}
+.cert h1{font-size:34px;margin:14px 0 6px;font-weight:400}
+.cert .nm{font-size:26px;margin:14px 0;font-style:italic}
+.cert .bd p{margin:10px auto;max-width:520px;line-height:1.55}
+.cert .sig{display:flex;justify-content:space-between;gap:30px;margin-top:40px;font:13px system-ui,sans-serif}
+.cert .sig div{flex:1;border-top:1px solid #9aa4b2;padding-top:6px}
+.cert.brev{text-align:left}.cert.brev .bd p{max-width:none;margin:10px 0}.cert.brev .nm{display:none}
+.hsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
+@media print{body *{visibility:hidden!important}.cert,.cert *{visibility:visible!important}.cert{position:fixed;inset:0;margin:0;border-width:3px}}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1c2330;color:#fff;border-radius:8px;padding:9px 16px;z-index:40;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  /* Menu: kompakt bjælke øverst med vandret rulbar navigation */
+  .side{position:sticky;top:0;z-index:15;height:auto;flex-direction:row;align-items:center;gap:6px;padding:8px 10px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .side::-webkit-scrollbar{display:none}
+  .brand{font-size:14px;padding:0 8px 0 2px;white-space:nowrap}
+  .brand small,.side .foot,.demo-badge{display:none}
+  .nav{flex:none;white-space:nowrap;padding:9px 12px;gap:6px;min-height:40px}
+  .top{position:static;padding:10px 14px;gap:8px 12px}
+  .top h1{flex-basis:100%;font-size:20px}
+  .g2,.g3{grid-template-columns:1fr}
+  .content{padding:14px 12px 80px}
+}
+@media (max-width:640px){
+  body{font-size:15px}
+  /* 16px i felter forhindrer at iPhone zoomer ind */
+  select,input[type=text],input[type=email],input[type=tel],input[type=date],input[type=number],input[type=search],textarea{font-size:16px;padding:9px 11px}
+  .btn{padding:9px 13px}
+  .btn.sm{padding:7px 11px;font-size:13.5px}
+  .toolbar input[type=search]{width:100%;flex-basis:100%}
+  .toolbar select{flex:1 1 40%}
+  .tiles{grid-template-columns:repeat(2,1fr);gap:10px}
+  .tile{padding:12px}
+  .tile .n{font-size:24px}
+  .card{padding:14px}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .tab{white-space:nowrap;padding:10px 12px}
+  .chipf{padding:7px 12px}
+  /* Huskeliste: navn og tekst øverst, tid og knapper på linjen under */
+  .husk{grid-template-columns:4px 1fr auto;grid-template-areas:"bar main main" "bar when acts";gap:6px 10px}
+  .husk .bar{grid-area:bar}.husk>div:nth-child(2){grid-area:main}.husk .when{grid-area:when;text-align:left;align-self:center}.husk>.row{grid-area:acts}
+  .husk a{display:inline-block;padding:2px 6px;font-size:16px;text-decoration:none}
+  /* Brobyggerlisten som kort */
+  table.bbt thead{display:none}
+  table.bbt,table.bbt tbody{display:block}
+  table.bbt tr{display:grid;grid-template-columns:28px 1fr auto;grid-template-areas:"ck nm st" "ck dt nx";gap:4px 8px;padding:12px;border-bottom:1px solid var(--line)}
+  table.bbt td{padding:0;border:0}
+  table.bbt td.hm{display:none}
+  table.bbt td:nth-child(1){grid-area:ck}table.bbt td:nth-child(2){grid-area:nm;min-width:0;overflow-wrap:anywhere}table.bbt td:nth-child(3){grid-area:st;text-align:right}
+  table.bbt td.dts{grid-area:dt}table.bbt td.nx{grid-area:nx;text-align:right}
+  table.bbt td.empty{grid-column:1/-1}
+  .bulk{flex-wrap:wrap}
+  /* Øvrige tabeller ruller vandret med navnekolonnen låst */
+  th,td{padding:8px}
+  .att td:first-child,.att th:first-child{position:sticky;left:0;background:#fff;z-index:1;box-shadow:1px 0 0 var(--line)}
+  .att th:first-child{z-index:2;background:#fafbfc}
+  .hbar .lb{width:110px}
+  /* Profil og dialoger fylder skærmen */
+  .drawer{width:100vw}
+  .dh{padding:12px 14px 0}.db{padding:14px 14px 60px}
+  .fgrid{grid-template-columns:1fr}
+  .modal-bg{padding:0;align-items:flex-end}
+  .modal,.modal.wide{width:100%;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+  .modal .acts{flex-wrap:wrap}.modal .acts .btn{flex:1}
+  .obstep{grid-template-columns:26px 1fr}.obstep .acts{grid-column:2;justify-content:flex-start}
+  .cert{padding:26px 18px;outline-offset:-8px}.cert h1{font-size:24px}.cert .nm{font-size:20px}.cert .sig{flex-direction:column;gap:18px;margin-top:26px}
+  .kan{grid-template-columns:repeat(4,82vw);scroll-snap-type:x mandatory}.col{scroll-snap-align:start}
+  .toast{left:12px;right:12px;transform:none;text-align:center;bottom:calc(16px + env(safe-area-inset-bottom))}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="scrim" id="scrim" data-a="close-drawer"></div>
+<aside class="drawer" id="drawer"></aside>
+<div id="modal"></div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+/* =====================================================================
+   Brobygger CRM – demo
+   Ét-fils prototype. Data gemmes i browserens localStorage (kun på denne pc).
+   Microsoft Entra-integration kører i demotilstand (simuleret) indtil
+   der er sat en backend op – se azure/README.md.
+   ===================================================================== */
+
+const LS_KEY = 'brobyggerCRM.v1';
+const TODAY = (() => { const d = new Date(); d.setHours(0,0,0,0); return d; })();
+
+/* ---------- Hjælpere ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const z2 = n => String(n).padStart(2, '0');
+const isoOf = d => d.getFullYear() + '-' + z2(d.getMonth()+1) + '-' + z2(d.getDate());
+const TODAY_ISO = isoOf(TODAY);
+const parseISO = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const isoAdd = n => isoOf(addDays(TODAY, n));
+const daysUntil = s => Math.round((parseISO(s) - TODAY) / 864e5);
+const fmt = s => s ? parseISO(s).toLocaleDateString('da-DK', {day:'numeric', month:'short', year:'numeric'}) : '';
+const fmtShort = s => s ? parseISO(s).toLocaleDateString('da-DK', {day:'numeric', month:'short'}) : '';
+function relDate(s){
+  const d = daysUntil(s);
+  if (d < 0) return `${-d} ${-d === 1 ? 'dag' : 'dage'} over`;
+  if (d === 0) return 'I dag';
+  if (d === 1) return 'I morgen';
+  return `Om ${d} dage`;
+}
+const fakeGuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c === 'x' ? r : (r&3|8)).toString(16); });
+
+/* Semestre: F26 = Forår 2026, E26 = Efterår 2026 */
+function semKort(d){
+  const m = d.getMonth() + 1, y = d.getFullYear();
+  if (m >= 8) return 'E' + String(y).slice(2);
+  if (m === 1) return 'E' + String(y-1).slice(2);
+  return 'F' + String(y).slice(2);
+}
+function semShift(k, n){
+  let t = k[0], y = +k.slice(1);
+  for (let i = 0; i < Math.abs(n); i++){
+    if (n > 0){ if (t === 'F') t = 'E'; else { t = 'F'; y++; } }
+    else { if (t === 'E') t = 'F'; else { t = 'E'; y--; } }
+  }
+  return t + z2(y);
+}
+const semLabel = k => (k[0] === 'F' ? 'Forår 20' : 'Efterår 20') + k.slice(1);
+const CUR_SEM = semKort(TODAY);
+const SUP_SEMS = [semShift(CUR_SEM, -1), CUR_SEM, semShift(CUR_SEM, 1)];
+
+const ATT = {deltog:'Deltog i aften', vagtplan:'Skrevet på vagtplan', ingen:'Hverken eller', '':'Ikke registreret'};
+const ATT_CYCLE = {'':'vagtplan', vagtplan:'deltog', deltog:'ingen', ingen:''};
+const STATUS = {aktiv:['Aktiv','g'], pause:['Pause','y'], venteliste:['Venteliste','b'], stoppet:['Stoppet','x']};
+const PORTAL = {ingen:'Ingen adgang', inviteret:'Invitation sendt', aktiv:'Har portaladgang', fjernet:'Adgang fjernet', fejl:'Fejl'};
+const VL_TRIN = [['ny','Ny henvendelse'],['kontaktet','Kontaktet'],['inviteret','Inviteret til infoaften'],['klar','Klar til opstart']];
+
+/* ---------- Standardopsætning ---------- */
+function defaultCfg(){
+  return {
+    afdelinger: ['Aarhus','København','Odense','Aalborg','Esbjerg','Vejle','Kolding','Randers','Herning','Roskilde','Næstved','Sønderborg'],
+    raadgivere: {},
+    programmer: [
+      {kode:'BB', navn:'Brobygger'},
+      {kode:'SBB', navn:'SBB (tilret betegnelse)'},
+      {kode:'SOB', navn:'Socialbrobygger'},
+      {kode:'TKB', navn:'Tværkulturel brobygger'},
+      {kode:'FBB', navn:'FBB (tilret betegnelse)'},
+      {kode:'PH', navn:'PH (tilret betegnelse)'},
+      {kode:'VF-STUD', navn:'Valgfagsstuderende'}
+    ],
+    stopAarsager: ['Færdiguddannet','Travlhed på studiet','Studiejob / arbejde','Flytning','Ikke muligt at få kontakt','Manglende motivation','Valgfagsforløb afsluttet','Helbred','Andet','Ukendt'],
+    exitSpm: [
+      'Hvorfor valgte du at blive brobygger?',
+      'Hvad har du fået ud af at være brobygger uddannelsesmæssigt og personligt?',
+      'Hvordan tror du dine erfaringer hos os på sigt gavner dit fremtidige virke?',
+      'Hvor ser du, at vi skal lægge en ekstra indsats for at få mere lighed i sundhed?',
+      'Hvad/hvem har gjort stort indtryk på dig i din tid som brobygger?'
+    ],
+    orgNavn: 'Social Sundhed',
+    anonDage: 7,
+    offboarding: {
+      spoergeskema: '',
+      alumneLink: '',
+      fristDage: 21,
+      trin: [
+        {id:'afsked', type:'mail', skabelon:'afsked', kilde:'procedure', titel:'Send afskedsmail', besk:'Personlig tak, link til spørgeskema og invitation til alumnenetværket'},
+        {id:'exit', type:'exit', kilde:'procedure', titel:'Spørgeskema besvaret', besk:'Notér evt. svar – de bruges til læring og citater'},
+        {id:'alumne', type:'alumne', kilde:'procedure', titel:'Tilmeldt alumnenetværket?', besk:'Ja = kontaktoplysninger gemmes. Nej/intet svar = anonymiseres, når offboardingen afsluttes'},
+        {id:'bevis', type:'dok', skabelon:'bevis', kilde:'forslag', titel:'Send brobyggerbevis', besk:'Udskriv eller gem som PDF og send med mailen'},
+        {id:'portal', type:'portal', kilde:'forslag', titel:'Fjern portaladgang', besk:'Fjernes fra sikkerhedsgruppen i Microsoft'},
+        {id:'overdrag', type:'check', kilde:'forslag', titel:'Overdrag igangværende borgerforløb og aftaler', besk:''},
+        {id:'grupper', type:'check', kilde:'forslag', titel:'Fjern fra vagtplan, Messenger/SMS-grupper og maillister', besk:''},
+        {id:'farvel', type:'check', kilde:'forslag', titel:'Sig farvel ved næste brobyggeraften', besk:''}
+      ]
+    },
+    skabeloner: [
+      {id:'afsked', type:'mail', navn:'Afskedsmail', emne:'Tak for din tid som brobygger', vedhaeft:'Folder om alumnenetværket (+ evt. brobyggerbevis)',
+       tekst:'Kære {fornavn}\n\n[Skriv et par personlige linjer, der taler ind i den situation, {fornavn} står i.]\n\nTak for din indsats som brobygger i {afdeling} – du har været med til {antal} brobygninger siden {startet}.\n\nFor at vi kan udvikle os som organisation, håber vi, at du vil svare på følgende spørgeskema – det tager kun få minutter:\n{spoergeskema}\n\nDerudover håber vi, at du vil tilmelde dig {organisation}s alumnenetværk (se vedhæftede):\n{alumne}\n\nMange hilsner\n{kontaktperson}\n{organisation}, {afdeling}'},
+      {id:'bevis', type:'dok', layout:'bevis', navn:'Brobyggerbevis', titel:'Brobyggerbevis',
+       tekst:'har i perioden {startet} – {stoppet} været frivillig brobygger hos {organisation} i {afdeling} og har gennemført {antal} brobygninger.\n\nSom brobygger har {fornavn} ledsaget og støttet mennesker i mødet med sundhedsvæsenet og det sociale system og dermed bidraget til mere lighed i sundhed.\n\nTak for din indsats!'},
+      {id:'udtalelse', type:'dok', layout:'brev', navn:'Udtalelse (anbefaling)', titel:'Udtalelse',
+       tekst:'{navn} har i perioden {startet} – {stoppet} været frivillig brobygger hos {organisation} i {afdeling}.\n\nSom brobygger har {fornavn} [beskriv opgaverne, fx ledsaget borgere til læge, hospital og kommune og hjulpet dem med at forstå og navigere i systemet]. {fornavn} har gennemført {antal} brobygninger og deltaget i [uddannelsesforløb, supervision og brobyggeraftener].\n\n[Skriv om personlige kompetencer – fx empati, pålidelighed og evnen til at skabe tillid hos mennesker i udsatte positioner.]\n\nVi kan varmt anbefale {fornavn} og står gerne til rådighed for yderligere oplysninger.'}
+    ],
+    entra: {
+      demo: true,
+      tenant: 'ditdomæne.onmicrosoft.com',
+      gruppeNavn: 'Brobyggere (portaladgang)',
+      gruppeId: '',
+      apiUrl: '/api',
+      redirectUrl: 'https://myapps.microsoft.com',
+      besked: 'Velkommen som brobygger! Du er nu inviteret til brobyggerportalen. Klik på linket for at acceptere invitationen og logge ind med din egen e-mail.'
+    }
+  };
+}
+
+/* ---------- Demodata (fiktive personer) ---------- */
+function seedData(){
+  let sd = 20261207;
+  const R = () => { sd = (sd * 1664525 + 1013904223) % 4294967296; return sd / 4294967296; };
+  const pick = a => a[Math.floor(R() * a.length)];
+  const chance = p => R() < p;
+  const wpick = arr => { const t = arr.reduce((s,[,w]) => s + w, 0); let x = R() * t; for (const [v,w] of arr){ if ((x -= w) <= 0) return v; } return arr[0][0]; };
+  const rint = (a, b) => a + Math.floor(R() * (b - a + 1));
+
+  const cfg = defaultCfg();
+  const fn = ['Amalie','Sofie','Ida','Emma','Freja','Clara','Laura','Anna','Josefine','Maja','Nanna','Sara','Mathilde','Frida','Cecilie','Julie','Line','Signe','Asta','Karla','Noor','Yasmin','Hiba','Leyla','Amina','Zainab','Mariam','Ayesha','Nadia','Rania','Oliver','Emil','Noah','Lucas','Mikkel','Frederik','Magnus','Jonas','Oscar','Anton','Ali','Omar','Yusuf','Ibrahim','Hamza','Kasper','Sebastian','Victor','Malthe','William','Thilde','Esther','Alma','Liva','Agnes','Ella','Ronja','Silje','Mia','Rosa'];
+  const en = ['Nielsen','Jensen','Hansen','Pedersen','Andersen','Christensen','Larsen','Sørensen','Rasmussen','Jørgensen','Petersen','Madsen','Kristensen','Olsen','Thomsen','Poulsen','Johansen','Møller','Mortensen','Ahmadi','Hussein','Yilmaz','Haddad','Abdi','Nguyen','Kovač','Novak','Mohammed','Rahimi','Lund','Holm','Dahl','Bach','Krogh','Skov','Vestergaard','Frost','Berg'];
+  const udd = [['Medicin',34],['Sygeplejerske',20],['Psykologi',9],['Folkesundhedsvidenskab',8],['Tandplejer',5],['Fysioterapeut',4],['Socialrådgiver',5],['Ergoterapeut',3],['Jordemoder',3],['Odontologi',3],['Statskundskab',2],['Pædagog',2],['Antropologi',2]];
+  const sprogPool = ['Arabisk','Farsi','Somalisk','Tigrinya','Ukrainsk','Russisk','Tyrkisk','Urdu','Tamilsk','Swahili','Spansk','Fransk','Polsk','Kurdisk','Bosnisk','Dari','Pashto','Engelsk'];
+  const raadPool = ['Mette','Jonas','Sara','Ali','Line','Kasper','Nadia','Peter','Ida','Mads','Fatima','Louise','Thomas','Signe','Emil','Camilla','Rasmus','Amalie','Oliver','Maria','Henrik','Julie','Ahmed','Sofie','Lars','Anna','Birgitte','Søren'];
+  const sizes = {Aarhus:72, 'København':48, Odense:30, Aalborg:28, Esbjerg:14, Vejle:16, Kolding:12, Randers:13, Herning:11, Roskilde:15, 'Næstved':10, 'Sønderborg':9};
+  const progMix = [[['BB'],58],[['SBB'],10],[['SOB','BB'],10],[['SOB'],4],[['BB','TKB'],7],[['FBB'],3],[['BB','PH'],2],[['VF-STUD'],4],[['SBB','TKB'],2]];
+  const pausAarsag = ['Eksamensperiode','Praktik i udlandet','Nyt studiejob','Udveksling','Bachelorprojekt','Speciale','Personlige forhold','Barsel'];
+  const opfNotes = ['Følg op efter første vagt','Spørg til ønsker for næste semester','Hør om vedkommende vil være SOB','Tjek op efter en svær aftale','Aftal supervision','Spørg om vagter i januar','Ring om fremmøde på aftener'];
+  const genNotes = ['Har skrevet om status og tilsendt vagtplan','Kan ikke tage vagter i eksamensperioden','Byder ind på en vagt i næste måned','Har haft en god første aftale','Ønsker helst aftaler i dagtimerne','Tilbudt supervision','Skal i praktik resten af semestret','Snakket i telefon – alt vel','Mødt op til brobyggeraften, glad og engageret'];
+  const praef = ['Gerne dagtimer','Helst hospitalsaftaler','Gerne ad hoc aftaler','Vil gerne SOB, hvis der er behov','Kun hverdage efter kl. 15','Gerne aftaler i weekenden'];
+  const praktisk = ['Vegetar','Pescetar','Laktoseintolerant','Glutenallergi'];
+  const exitSvar = [
+    ['Jeg ville gerne bruge min uddannelse til at gøre en forskel for mennesker i udsatte positioner.','Jeg har lært at se sundhedsvæsenet fra patientens side.','Jeg bliver en bedre kommende læge, fordi jeg har set barriererne tæt på.','Mere tolkning og tid i almen praksis.','En borger, som efter mange aftaler selv kunne bestille tid hos lægen.'],
+    ['En medstuderende anbefalede det.','Mod til at tage svære samtaler og et stærkt fællesskab.','Jeg har fået et andet blik på ulighed i sundhed.','Bedre kommunikation mellem kommune og region.','Fællesskabet med de andre brobyggere.'],
+    ['Jeg hørte om det på et infomøde på studiet.','Erfaring med at navigere i systemet sammen med andre.','Jeg vil altid tænke på, hvem der ikke kommer ind ad døren.','Opsøgende arbejde i boligområder.','At se hvor meget en enkelt ledsagelse kan betyde.']
+  ];
+
+  for (const a of cfg.afdelinger){
+    const n = a === 'Aarhus' ? 3 : a === 'København' ? 3 : (chance(.5) ? 2 : 1);
+    const names = [];
+    while (names.length < n){ const x = pick(raadPool); if (!names.includes(x)) names.push(x); }
+    cfg.raadgivere[a] = names;
+  }
+
+  const events = [];
+  for (const a of cfg.afdelinger){
+    for (const off of [-150, -104, -61, -5, 50]){
+      events.push({id: uid(), afdeling: a, dato: isoAdd(off + rint(-3, 3)), titel: off > 0 ? 'Brobyggeraften (næste)' : 'Brobyggeraften'});
+    }
+  }
+
+  const ascii = s => s.toLowerCase().replace(/æ/g,'ae').replace(/ø/g,'oe').replace(/å/g,'aa').replace(/č/g,'c').normalize('NFD').replace(/[^a-z]/g,'');
+  const mkTlf = () => '1' + rint(1000000, 9999999); // fiktive numre (1xxxxxxx bruges ikke til mobil)
+  const personer = [];
+  let nrSeq = 1;
+  const semsBack = [CUR_SEM, CUR_SEM, CUR_SEM, semShift(CUR_SEM,-1), semShift(CUR_SEM,-2), semShift(CUR_SEM,-2), semShift(CUR_SEM,-3), semShift(CUR_SEM,-4), semShift(CUR_SEM,-6)];
+
+  function basePerson(a){
+    const f = pick(fn), e = pick(en);
+    const pron = wpick([['Hun/hende',70],['Han/ham',27],['De/dem',3]]);
+    const progs = wpick(progMix).slice();
+    const sprog = [];
+    if (progs.includes('TKB') || chance(.15)){ sprog.push(pick(sprogPool)); if (chance(.3)) sprog.push(pick(sprogPool)); }
+    const startK = pick(semsBack);
+    return {
+      id: uid(), nr: nrSeq++, afdeling: a, status: 'aktiv', adresse: '',
+      navn: f + ' ' + e, pronomen: pron,
+      email: ascii(f) + '.' + ascii(e) + rint(1, 99) + '@example.com', tlf: mkTlf(),
+      uddannelse: wpick(udd), semester: rint(1, 10) + '. semester',
+      programmer: progs, sprog: [...new Set(sprog)],
+      praeferencer: chance(.2) ? pick(praef) : '', praktisk: chance(.1) ? pick(praktisk) : '',
+      fotosamtykke: !chance(.05),
+      startSemester: semLabel(startK), startK,
+      kontaktperson: pick(cfg.raadgivere[a]),
+      antal: 0, supervision: {}, fremmoede: {}, noter: [],
+      opfolgning: null, pause: null, stop: null, venteliste: null,
+      entra: {status: 'ingen'}, snooze: {},
+      sidstKontakt: isoAdd(chance(.08) ? -rint(125, 220) : -rint(0, 90)), oprettet: isoAdd(-rint(30, 900))
+    };
+  }
+
+  for (const a of cfg.afdelinger){
+    const evs = events.filter(e => e.afdeling === a && e.dato <= TODAY_ISO);
+    for (let i = 0; i < sizes[a]; i++){
+      const p = basePerson(a);
+      p.status = chance(.1) ? 'pause' : 'aktiv';
+      const ny = p.startK === CUR_SEM;
+      const eng = chance(.12) ? R() * .3 : .55 + R() * .45;
+      evs.forEach((ev, idx) => {
+        if (ny && idx < evs.length - 2) return;
+        if (p.status === 'pause' && idx >= evs.length - 2){ if (chance(.5)) p.fremmoede[ev.id] = 'ingen'; return; }
+        const x = R();
+        p.fremmoede[ev.id] = x < eng * .65 ? 'deltog' : x < eng * .65 + .2 ? 'vagtplan' : 'ingen';
+      });
+      p.antal = ny ? rint(0, 3) : rint(1, 16);
+      const prev = semShift(CUR_SEM, -1);
+      if (!ny && chance(.7)) p.supervision[prev] = pick(['Gennemført','Gennemført','Gennemført – aftale med ' + p.kontaktperson]);
+      p.supervision[CUR_SEM] = ny ? pick(['Ny – først til næste semester','']) : pick(['OK – aftale med ' + p.kontaktperson, 'Tilbudt ' + fmtShort(isoAdd(rint(3, 20))), '', '', 'Gennemført']);
+      const nn = rint(0, 3);
+      for (let k = 0; k < nn; k++) p.noter.push({id: uid(), dato: isoAdd(-rint(2, 200)), af: pick(cfg.raadgivere[a]), tekst: pick(genNotes)});
+      p.noter.sort((x, y) => y.dato.localeCompare(x.dato));
+      if (chance(.1)) p.opfolgning = {dato: isoAdd(rint(-6, 20)), note: pick(opfNotes)};
+      if (p.status === 'pause'){
+        p.pause = {fra: isoAdd(-rint(20, 150)), til: isoAdd(rint(-8, 110)), aarsag: pick(pausAarsag)};
+        p.entra = {status: 'aktiv', userId: fakeGuid(), dato: isoAdd(-rint(100, 600))};
+      } else {
+        const r = R();
+        p.entra = r < .76 ? {status:'aktiv', userId: fakeGuid(), dato: isoAdd(-rint(10, 600))}
+               : r < .95 ? {status:'inviteret', userId: fakeGuid(), dato: isoAdd(-rint(1, 20))}
+               : {status:'ingen'};
+      }
+      personer.push(p);
+    }
+    // Stoppede
+    const nStop = Math.round(sizes[a] * .35);
+    for (let i = 0; i < nStop; i++){
+      const p = basePerson(a);
+      p.status = 'stoppet';
+      const samtykke = chance(.55);
+      const exit = chance(.18) ? pick(exitSvar) : null;
+      p.stop = {dato: isoAdd(-rint(20, 900)), aarsag: wpick([['Færdiguddannet',14],['Travlhed på studiet',18],['Studiejob / arbejde',8],['Flytning',7],['Ikke muligt at få kontakt',7],['Manglende motivation',2],['Valgfagsforløb afsluttet',4],['Ukendt',15]]), samtykke, exit};
+      p.antal = rint(2, 25);
+      p.entra = chance(.03) ? {status:'aktiv', userId: fakeGuid(), dato: isoAdd(-500)} : {status: 'fjernet', dato: p.stop.dato};
+      if (i < (a === 'Aarhus' ? 4 : 1)){
+        // Igangværende offboarding (demo)
+        p.stop.dato = isoAdd(-rint(2, 30)); p.stop.samtykke = null;
+        p.offboarding = {start: p.stop.dato, status: 'igang', done: {}};
+        ['afsked','overdrag','grupper','bevis'].slice(0, rint(0, 4)).forEach(k => p.offboarding.done[k] = isoAdd(-rint(0, 2)));
+        if (chance(.5)) p.entra = {status:'aktiv', userId: fakeGuid(), dato: isoAdd(-300)};
+        personer.push(p); continue;
+      }
+      if (!samtykke) anonymize(p);
+      personer.push(p);
+    }
+    // Venteliste
+    const nVl = Math.max(2, Math.round(sizes[a] * .18));
+    for (let i = 0; i < nVl; i++){
+      const p = basePerson(a);
+      p.status = 'venteliste';
+      p.entra = {status: 'ingen'};
+      p.oprettet = isoAdd(-rint(1, 70));
+      p.startSemester = ''; p.supervision = {}; p.fremmoede = {}; p.noter = [];
+      p.venteliste = {aar: chance(.75) ? TODAY.getFullYear() + 1 : TODAY.getFullYear(), trin: wpick([['ny',4],['kontaktet',4],['inviteret',3],['klar',1]]), kilde: wpick([['Kontaktformular',6],['Infomøde på studiet',3],['Mail',2],['Anbefalet af brobygger',1]])};
+      if (p.venteliste.trin !== 'ny') p.noter.push({id: uid(), dato: isoAdd(-rint(1, 30)), af: pick(cfg.raadgivere[a]), tekst: pick(['Har informeret om næste infoaften','Vil gerne kontaktes til foråret','Ønsker både BB og SOB','Sendt tilmeldingsformular'])});
+      personer.push(p);
+    }
+  }
+  return {cfg, personer, events, userId: 'admin', version: 1, nextNr: nrSeq};
+}
+
+/* Hver brobygger har et fast, internt nummer, som aldrig genbruges.
+   Ved anonymisering er nummeret det eneste, der identificerer posten (bruges til statistik). */
+function assignNr(p){
+  if (p.nr || !S) return;
+  if (!S.nextNr) S.nextNr = Math.max(0, ...S.personer.map(x => x.nr || 0)) + 1;
+  p.nr = S.nextNr++;
+}
+function ensureNumbers(){
+  S.personer.filter(p => !p.nr).sort((a, b) => (a.oprettet || '').localeCompare(b.oprettet || '')).forEach(assignNr);
+}
+function anonymize(p){
+  assignNr(p);
+  p.navn = p.nr ? `Brobygger nr. ${p.nr}` : 'Anonymiseret brobygger';
+  p.email = ''; p.tlf = ''; p.adresse = ''; p.noter = []; p.praktisk = ''; p.praeferencer = ''; p.pronomen = '';
+  p.opfolgning = null; p.anonymiseret = true;
+  if (p.stop) p.stop.gdprSlettet = TODAY_ISO;
+}
+
+/* ---------- State ---------- */
+let S;
+function load(){
+  try { S = JSON.parse(localStorage.getItem(LS_KEY)); } catch { S = null; }
+  if (!S || !S.personer) S = seedData();
+  ensureNumbers();
+  const d = defaultCfg();
+  for (const k of ['orgNavn','offboarding','skabeloner','anonDage']) if (S.cfg[k] == null) S.cfg[k] = d[k];
+  if (!S.cfg.v2trin){ S.cfg.offboarding.trin = S.cfg.offboarding.trin.filter(t => !['materialer','udlaeg'].includes(t.id)); S.cfg.v2trin = 1; }
+  runDueAnon();
+  S.ui = {view: 'overblik', afd: 'alle', statusTab: 'aktiv', q: '', prog: '', raad: '', portal: '', sort: 'navn', sel: new Set(), tpl: null,
+          open: null, dTab: 'info', huskType: '', aftenAfd: null, aftenTab: 'fremmoede', vlAar: 'alle', stopTab: 'offboarding'};
+}
+function save(){
+  ensureNumbers();
+  const {ui, ...rest} = S;
+  try { localStorage.setItem(LS_KEY, JSON.stringify(rest)); } catch (e){ toast('Kunne ikke gemme: ' + e.message); }
+}
+const cfg = () => S.cfg;
+
+function users(){
+  const u = [{id:'admin', navn:'Landskoordinator', rolle:'admin', afdeling:null}];
+  for (const a of cfg().afdelinger) for (const n of (cfg().raadgivere[a] || [])) u.push({id: a + ':' + n, navn: n, rolle: 'raadgiver', afdeling: a});
+  return u;
+}
+const me = () => users().find(u => u.id === S.userId) || users()[0];
+const afdScope = () => S.hovedsaede && S.hovedsaede !== 'alle' ? S.hovedsaede : me().rolle === 'raadgiver' ? me().afdeling : S.ui.afd;
+const inScope = p => afdScope() === 'alle' || p.afdeling === afdScope();
+const scoped = () => S.personer.filter(inScope);
+const getP = id => S.personer.find(p => p.id === id);
+const progName = k => (cfg().programmer.find(x => x.kode === k) || {}).navn || k;
+const eventsFor = a => S.events.filter(e => e.afdeling === a).sort((x, y) => x.dato.localeCompare(y.dato));
+const pastEvents = a => eventsFor(a).filter(e => e.dato <= TODAY_ISO);
+const lastN = (a, n) => pastEvents(a).slice(-n);
+
+function addNote(p, tekst){
+  p.noter = p.noter || [];
+  p.noter.unshift({id: uid(), dato: TODAY_ISO, af: me().navn, tekst});
+}
+
+/* ---------- Huskeliste-regler ---------- */
+const HUSK_TYPES = {
+  'portal-fjern': 'Fjern portaladgang',
+  'opf': 'Aftalt opfølgning',
+  'pause-slut': 'Pause slutter',
+  'inaktiv': 'Ikke set på aftener',
+  'ingen-kontakt': 'Ingen kontakt længe',
+  'vl-ny': 'Nye henvendelser',
+  'offb': 'Offboarding',
+  'anon': 'Anonymiseres snart',
+  'portal-mangler': 'Mangler portaladgang'
+};
+/* Anonymisering sker først efter en fortrydelsesfrist (standard 7 dage) */
+const anonDays = () => +cfg().anonDage || 7;
+function scheduleAnon(p, grund){
+  p.anonPlan = {dato: isoAdd(anonDays()), planlagt: TODAY_ISO, af: me().navn, grund};
+  addNote(p, `Anonymisering planlagt til ${fmt(p.anonPlan.dato)} (${grund})`);
+}
+function runDueAnon(){
+  let n = 0;
+  for (const p of S.personer) if (p.anonPlan && p.anonPlan.dato <= TODAY_ISO && !p.anonymiseret){ delete p.anonPlan; anonymize(p); n++; }
+  if (n){ save(); setTimeout(() => toast(`${n} ${n === 1 ? 'brobygger' : 'brobyggere'} anonymiseret efter fortrydelsesfristen`), 300); }
+}
+const anonTxt = p => `Navn, adresse, e-mail, telefon og noter slettes om ${anonDays()} dage (${fmt(isoAdd(anonDays()))}). Indtil da kan det fortrydes. Kun brobygger-nr. ${p.nr} bevares.`;
+
+function huskeliste(list){
+  const out = [];
+  const snoozed = (p, t) => p.snooze && p.snooze[t] && p.snooze[t] > TODAY_ISO;
+  for (const p of list){
+    const add = (type, prio, tekst, due) => { if (!snoozed(p, type)) out.push({p, type, prio, tekst, due}); };
+    if (p.status === 'stoppet' && ['aktiv','inviteret'].includes(p.entra?.status) && p.offboarding?.status !== 'igang')
+      add('portal-fjern', 0, 'Stoppet som brobygger, men har stadig adgang til portalen', null);
+    if (p.opfolgning?.dato && daysUntil(p.opfolgning.dato) <= 7 && p.status !== 'stoppet')
+      add('opf', daysUntil(p.opfolgning.dato) < 0 ? 1 : 2, p.opfolgning.note || 'Opfølgning', p.opfolgning.dato);
+    if (p.status === 'pause' && p.pause?.til && daysUntil(p.pause.til) <= 14 && !p.opfolgning){
+      const sidst = p.sidstKontakt || '0000';
+      if (sidst < isoOf(addDays(parseISO(p.pause.til), -14)))
+        add('pause-slut', daysUntil(p.pause.til) < 0 ? 1 : 2, `Pause (${p.pause.aarsag || 'ingen årsag'}) slutter ${fmt(p.pause.til)} – tag en snak om opstart`, p.pause.til);
+    }
+    if (p.status === 'aktiv'){
+      const l3 = lastN(p.afdeling, 3);
+      const relevant = l3.filter(e => !p.startK || e.dato >= (p.oprettet || '0000'));
+      if (l3.length === 3 && relevant.length === 3 && l3.every(e => !['deltog','vagtplan'].includes(p.fremmoede?.[e.id]))){
+        if ((p.sidstKontakt || '0000') < l3[2].dato) add('inaktiv', 2, 'Hverken deltaget eller skrevet sig på vagtplan ved de sidste 3 aftener', null);
+      }
+      if (p.sidstKontakt && daysUntil(p.sidstKontakt) < -120) add('ingen-kontakt', 3, `Ingen registreret kontakt siden ${fmt(p.sidstKontakt)}`, null);
+      if (!p.entra || p.entra.status === 'ingen') add('portal-mangler', 3, 'Aktiv brobygger uden adgang til portalen', null);
+    }
+    if (p.anonPlan && !p.anonymiseret) add('anon', 3, `Anonymiseres ${fmt(p.anonPlan.dato)} – kan fortrydes indtil da`, p.anonPlan.dato);
+    if (p.offboarding?.status === 'igang'){
+      const [n, m] = obProgress(p), frist = isoOf(addDays(parseISO(p.offboarding.start), cfg().offboarding.fristDage || 21)), nx = obNext(p);
+      add('offb', daysUntil(frist) < 0 ? 1 : 2, `Offboarding ${n}/${m} – ${n === m ? 'klar til at blive afsluttet' : 'næste: ' + nx.titel.toLowerCase()}`, frist);
+    }
+    if (p.status === 'venteliste' && p.venteliste?.trin === 'ny' && daysUntil(p.oprettet) <= -5)
+      add('vl-ny', 2, `Henvendelse via ${(p.venteliste.kilde || 'ukendt').toLowerCase()} for ${-daysUntil(p.oprettet)} dage siden – ikke besvaret`, null);
+  }
+  return out.sort((a, b) => a.prio - b.prio || (a.due || '9999').localeCompare(b.due || '9999'));
+}
+
+/* ---------- Små UI-byggeklodser ---------- */
+const chipStatus = s => { const [t, c] = STATUS[s] || [s, 'x']; return `<span class="st ${c}">${t}</span>`; };
+const progChips = arr => (arr || []).map(k => `<span class="pg" title="${esc(progName(k))}">${esc(k)}</span>`).join('');
+const dots = p => lastN(p.afdeling, 3).map(e => { const v = p.fremmoede?.[e.id] || ''; return `<i class="dot ${v}" title="${fmt(e.dato)}: ${ATT[v]}"></i>`; }).join('');
+const portalChip = p => { const s = p.entra?.status || 'ingen'; const ic = {aktiv:'●', inviteret:'◐', ingen:'○', fjernet:'○', fejl:'⚠'}[s]; return `<span class="portal ${s}" title="${PORTAL[s]}">${ic} ${PORTAL[s]}</span>`; };
+const opt = (v, label, sel) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(label ?? v)}</option>`;
+const showAfd = () => afdScope() === 'alle';
+
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2200);
+}
+
+/* ---------- Render: ramme ---------- */
+const VIEWS = [['overblik','Overblik'],['huskeliste','Huskeliste'],['brobyggere','Brobyggere'],['aftener','Aftener & supervision'],['venteliste','Venteliste'],['stoppede','Stoppede & alumner'],['indstillinger','Indstillinger']];
+
+function render(){
+  const ae = document.activeElement, focusId = ae && ae.id, selStart = ae && ae.selectionStart;
+  const hk = huskeliste(scoped()).length;
+  const u = me();
+  const view = VIEWS.find(v => v[0] === S.ui.view)[1];
+  $('#app').innerHTML = `
+  <div class="app">
+    <nav class="side">
+      <div class="brand">Brobygger CRM<small>Frivilligstyring · ${cfg().afdelinger.length} afdelinger</small></div>
+      <span class="demo-badge">DEMO · fiktive data</span>
+      ${VIEWS.map(([k, l]) => `<button class="nav ${S.ui.view === k ? 'on' : ''}" data-a="view" data-v="${k}"><span>${l}</span>${k === 'huskeliste' && hk ? `<span class="bd">${hk}</span>` : ''}</button>`).join('')}
+      <div class="foot">Data gemmes kun lokalt i denne browser.<br>Entra: ${cfg().entra.demo ? 'demotilstand (simuleret)' : 'forbundet via API'}</div>
+    </nav>
+    <main class="main">
+      <div class="top">
+        <h1>${view}</h1>
+        ${S.hovedsaede === 'alle'
+          ? `<label>Hovedsæde <select id="afdSel" data-c="afd">${opt('alle', 'Alle hovedsæder', S.ui.afd)}${cfg().afdelinger.map(a => opt(a, a, S.ui.afd)).join('')}</select></label>`
+          : `<label>Hovedsæde <b style="color:var(--ink)">${esc(afdScope())}</b></label>`}
+        <label>Du er <b style="color:var(--ink)">${esc(u.navn)}</b></label>
+        <button class="btn sm" data-a="view" data-v="indstillinger" title="Skift hovedsæde under Indstillinger → Min profil">Skift</button>
+      </div>
+      <div class="content">${VIEW_FN[S.ui.view]()}</div>
+    </main>
+  </div>`;
+  { const sd = $('.side'), on = $('.nav.on'); if (sd && on && sd.scrollWidth > sd.clientWidth) sd.scrollLeft = on.offsetLeft - (sd.clientWidth - on.offsetWidth) / 2; }
+  if (focusId){ const el = document.getElementById(focusId); if (el){ el.focus(); try { el.setSelectionRange(selStart, selStart); } catch {} } }
+}
+
+/* ---------- Overblik ---------- */
+function vOverblik(){
+  const L = scoped();
+  const c = s => L.filter(p => p.status === s).length;
+  const nye = L.filter(p => p.status === 'aktiv' && p.startK === CUR_SEM).length;
+  const stopAar = L.filter(p => p.status === 'stoppet' && p.stop?.dato?.startsWith(String(TODAY.getFullYear()))).length;
+  const hl = huskeliste(L);
+  const pauser = L.filter(p => p.status === 'pause').sort((a, b) => (a.pause?.til || '9999').localeCompare(b.pause?.til || '9999'));
+
+  let afdTbl = '';
+  if (showAfd()){
+    const rows = cfg().afdelinger.map(a => {
+      const P = S.personer.filter(p => p.afdeling === a);
+      const ak = P.filter(p => p.status === 'aktiv');
+      const le = lastN(a, 1)[0];
+      const att = le ? ak.filter(p => ['deltog','vagtplan'].includes(p.fremmoede?.[le.id])).length : 0;
+      return {a, ak: ak.length, pa: P.filter(p => p.status === 'pause').length, vl: P.filter(p => p.status === 'venteliste').length,
+              ny: ak.filter(p => p.startK === CUR_SEM).length, att: ak.length ? Math.round(att / ak.length * 100) : 0,
+              hk: huskeliste(P).length, raad: (cfg().raadgivere[a] || []).join(', ')};
+    });
+    afdTbl = `<div class="card" style="padding:0;margin-top:16px"><h2 style="padding:16px 16px 0">Afdelinger <span class="muted small">– klik for at se én afdeling</span></h2>
+      <div class="tw" style="border:0;box-shadow:none"><table><thead><tr><th>Afdeling</th><th>Rådgivere</th><th class="num">Aktive</th><th class="num">Pause</th><th class="num">Venteliste</th><th class="num">Nye ${CUR_SEM}</th><th>Fremmøde/vagtplan sidste aften</th><th class="num">Huskeliste</th></tr></thead><tbody>
+      ${rows.map(r => `<tr class="click" data-a="pick-afd" data-v="${esc(r.a)}"><td><b>${esc(r.a)}</b></td><td class="muted small">${esc(r.raad)}</td><td class="num">${r.ak}</td><td class="num">${r.pa}</td><td class="num">${r.vl}</td><td class="num">${r.ny}</td>
+        <td><div class="hbar" style="margin:0"><div class="tr" style="max-width:160px"><i style="width:${r.att}%;background:var(--pri)"></i></div><span class="v">${r.att}%</span></div></td>
+        <td class="num">${r.hk ? `<span class="st y">${r.hk}</span>` : '–'}</td></tr>`).join('')}
+      </tbody></table></div></div>`;
+  }
+
+  let attCard = '';
+  if (!showAfd()){
+    const a = afdScope(), evs = lastN(a, 4), ak = L.filter(p => p.status === 'aktiv');
+    attCard = `<div class="card"><h2>Fremmøde – sidste aftener <span class="muted">(aktive)</span></h2>
+      ${evs.map(e => { const cnt = k => ak.filter(p => (p.fremmoede?.[e.id] || '') === k).length; const t = ak.length || 1;
+        const d = cnt('deltog'), v = cnt('vagtplan'), i = cnt('ingen');
+        return `<div class="hbar"><span class="lb">${fmt(e.dato)}</span><div class="tr"><i style="width:${d/t*100}%;background:var(--g)"></i><i style="width:${v/t*100}%;background:#f2c500"></i><i style="width:${i/t*100}%;background:var(--r)"></i></div><span class="v">${d + v}</span></div>`; }).join('') || '<div class="muted">Ingen aftener registreret endnu.</div>'}
+      <div class="small muted" style="margin-top:8px"><i class="dot deltog"></i>Deltog <i class="dot vagtplan" style="margin-left:8px"></i>Skrevet på vagtplan <i class="dot ingen" style="margin-left:8px"></i>Hverken eller <i class="dot" style="margin-left:8px"></i>Ikke registreret</div></div>`;
+  }
+
+  return `
+  <div class="tiles">
+    <div class="tile g" data-a="goto-list" data-v="aktiv"><div class="n">${c('aktiv')}</div><div class="l">Aktive brobyggere</div></div>
+    <div class="tile y" data-a="goto-list" data-v="pause"><div class="n">${c('pause')}</div><div class="l">På pause</div></div>
+    <div class="tile b" data-a="view" data-v="venteliste"><div class="n">${c('venteliste')}</div><div class="l">På venteliste</div></div>
+    <div class="tile" data-a="goto-list" data-v="aktiv"><div class="n">${nye}</div><div class="l">Nye i ${semLabel(CUR_SEM).toLowerCase()}</div></div>
+    <div class="tile r" data-a="view" data-v="huskeliste"><div class="n">${hl.length}</div><div class="l">Punkter på huskelisten</div></div>
+    <div class="tile" data-a="view" data-v="stoppede"><div class="n">${stopAar}</div><div class="l">Stoppet i ${TODAY.getFullYear()}</div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card" style="padding:0"><h2 style="padding:16px 16px 4px">Husk at kontakte <span class="muted">· de vigtigste ${Math.min(7, hl.length)} af ${hl.length}</span></h2>
+      ${hl.slice(0, 7).map(huskRow).join('') || '<div class="empty">Intet på huskelisten 🎉</div>'}
+      ${hl.length > 7 ? `<div style="padding:10px 16px"><button class="btn sm" data-a="view" data-v="huskeliste">Se hele huskelisten →</button></div>` : ''}
+    </div>
+    <div class="grid">
+      <div class="card"><h2>På pause <span class="muted">· sorteret efter forventet retur</span></h2>
+        ${pauser.slice(0, 8).map(p => `<div class="row" style="padding:5px 0;border-bottom:1px solid var(--line)"><span class="link" data-a="open" data-id="${p.id}">${esc(p.navn)}</span>${showAfd() ? `<span class="muted small">${esc(p.afdeling)}</span>` : ''}<span class="muted small grow">${esc(p.pause?.aarsag || '')}</span><span class="small ${p.pause?.til && daysUntil(p.pause.til) <= 14 ? 'st y' : 'muted'}">${p.pause?.til ? 'retur ' + fmtShort(p.pause.til) : 'ingen dato'}</span></div>`).join('') || '<div class="muted">Ingen på pause.</div>'}
+        ${pauser.length > 8 ? `<div style="margin-top:8px"><button class="btn sm" data-a="goto-list" data-v="pause">Alle ${pauser.length} på pause →</button></div>` : ''}
+      </div>
+      ${attCard}
+    </div>
+  </div>
+  ${afdTbl}`;
+}
+
+function huskRow(it){
+  const p = it.p;
+  let btns = '';
+  if (it.type === 'portal-fjern') btns = `<button class="btn sm red" data-a="remove-access" data-id="${p.id}">Fjern adgang</button>`;
+  else if (it.type === 'portal-mangler') btns = `<button class="btn sm" data-a="invite" data-id="${p.id}">Invitér til portal</button><button class="btn sm ghost" data-a="husk-snooze" data-id="${p.id}" data-t="${it.type}" title="Skjul i 30 dage">Senere</button>`;
+  else if (it.type === 'anon') btns = `<button class="btn sm" data-a="anon-undo" data-id="${p.id}">Fortryd</button>`;
+  else if (it.type === 'offb') btns = `<button class="btn sm pri" data-a="ob-open" data-id="${p.id}">Åbn offboarding</button>`;
+  else if (it.type === 'vl-ny') btns = `<button class="btn sm" data-a="vl-move" data-id="${p.id}" data-v="kontaktet">Markér kontaktet</button>`;
+  else btns = `<button class="btn sm" data-a="husk-done" data-id="${p.id}" data-t="${it.type}">✓ Kontaktet</button><button class="btn sm ghost" data-a="husk-snooze" data-id="${p.id}" data-t="${it.type}" title="Udsæt en uge">Udsæt</button>`;
+  const contact = [p.tlf ? `<a href="tel:${esc(p.tlf)}" title="Ring ${esc(p.tlf)}">☎</a>` : '', p.email ? `<a href="mailto:${esc(p.email)}" title="${esc(p.email)}">✉</a>` : ''].join(' ');
+  return `<div class="husk p${it.prio}"><span class="bar"></span>
+    <div><span class="link" data-a="open" data-id="${p.id}">${esc(p.navn)}</span> ${chipStatus(p.status)} <span class="muted small">${showAfd() ? esc(p.afdeling) + ' · ' : ''}${esc(p.kontaktperson || '')} ${contact}</span>
+      <div class="why">${esc(it.tekst)}</div></div>
+    <div class="when ${it.due && daysUntil(it.due) < 0 ? 'over' : ''}">${it.due ? relDate(it.due) : ''}</div>
+    <div class="row" style="gap:4px;justify-content:flex-end">${btns}</div></div>`;
+}
+
+/* ---------- Huskeliste ---------- */
+function vHuskeliste(){
+  let hl = huskeliste(scoped());
+  if (S.ui.raad) hl = hl.filter(i => i.p.kontaktperson === S.ui.raad);
+  const counts = {};
+  hl.forEach(i => counts[i.type] = (counts[i.type] || 0) + 1);
+  const list = S.ui.huskType ? hl.filter(i => i.type === S.ui.huskType) : hl;
+  const raadList = showAfd() ? [] : (cfg().raadgivere[afdScope()] || []);
+  return `
+  <p class="muted" style="margin-top:0">Huskelisten bygges automatisk ud fra opfølgningsdatoer, pauser, fremmøde på aftener, seneste kontakt, venteliste og portaladgang. Markér “Kontaktet” for at logge kontakten som note.</p>
+  <div class="toolbar">
+    <button class="chipf ${!S.ui.huskType ? 'on' : ''}" data-a="husk-type" data-v="">Alle (${hl.length})</button>
+    ${Object.entries(HUSK_TYPES).filter(([k]) => counts[k]).map(([k, l]) => `<button class="chipf ${S.ui.huskType === k ? 'on' : ''}" data-a="husk-type" data-v="${k}">${l} (${counts[k]})</button>`).join('')}
+    ${raadList.length ? `<span class="grow"></span><label class="small muted">Kontaktperson <select data-c="raad">${opt('', 'Alle')}${raadList.map(r => opt(r, r, S.ui.raad)).join('')}</select></label>` : ''}
+  </div>
+  <div class="card" style="padding:0">${list.map(huskRow).join('') || '<div class="empty">Intet her – godt gået!</div>'}</div>`;
+}
+
+/* ---------- Brobyggere (liste) ---------- */
+function filteredList(){
+  const tab = S.ui.statusTab;
+  let L = scoped().filter(p => tab === 'alle' ? ['aktiv','pause'].includes(p.status) : p.status === tab);
+  if (S.ui.prog) L = L.filter(p => p.programmer?.includes(S.ui.prog));
+  if (S.ui.raad) L = L.filter(p => p.kontaktperson === S.ui.raad);
+  if (S.ui.portal === 'mangler') L = L.filter(p => !['aktiv','inviteret'].includes(p.entra?.status));
+  if (S.ui.portal === 'aktiv') L = L.filter(p => p.entra?.status === 'aktiv');
+  if (S.ui.portal === 'inviteret') L = L.filter(p => p.entra?.status === 'inviteret');
+  const q = S.ui.q.trim().toLowerCase();
+  if (q) L = L.filter(p => [p.navn, p.email, p.tlf, p.adresse, p.nr ? 'nr. ' + p.nr : '', p.uddannelse, p.semester, (p.sprog || []).join(' '), p.praeferencer, p.praktisk, p.afdeling, (p.programmer || []).join(' '), p.pause?.aarsag].join(' ').toLowerCase().includes(q));
+  const s = S.ui.sort;
+  const key = {
+    navn: p => p.navn.toLowerCase(),
+    start: p => p.startK ? p.startK.slice(1) + p.startK[0].replace('F', '0').replace('E', '1') : '0',
+    kontakt: p => p.sidstKontakt || '0000',
+    opf: p => p.opfolgning?.dato || p.pause?.til || '9999',
+    antal: p => String(999 - (p.antal || 0)).padStart(4, '0'),
+    afd: p => p.afdeling + p.navn
+  }[s];
+  L.sort((a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
+  if (s === 'start' || s === 'kontakt') L.reverse();
+  return L;
+}
+
+function vBrobyggere(){
+  const all = scoped();
+  const cnt = s => all.filter(p => s === 'alle' ? ['aktiv','pause'].includes(p.status) : p.status === s).length;
+  const L = filteredList();
+  const raadList = showAfd() ? [...new Set(cfg().afdelinger.flatMap(a => cfg().raadgivere[a] || []))].sort() : (cfg().raadgivere[afdScope()] || []);
+  const sel = S.ui.sel;
+  const allSel = L.length && L.every(p => sel.has(p.id));
+  return `
+  <div class="tabs">
+    ${[['aktiv','Aktive'],['pause','På pause'],['alle','Aktive + pause']].map(([k, l]) => `<button class="tab ${S.ui.statusTab === k ? 'on' : ''}" data-a="stab" data-v="${k}">${l}<span class="c">${cnt(k)}</span></button>`).join('')}
+  </div>
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="Søg navn, uddannelse, sprog, e-mail…" value="${esc(S.ui.q)}" data-c="q">
+    <select data-c="prog">${opt('', 'Alle programmer', S.ui.prog)}${cfg().programmer.map(p => opt(p.kode, p.kode + ' – ' + p.navn, S.ui.prog)).join('')}</select>
+    <select data-c="raad">${opt('', 'Alle kontaktpersoner', S.ui.raad)}${raadList.map(r => opt(r, r, S.ui.raad)).join('')}</select>
+    <select data-c="portal">${opt('', 'Portal: alle', S.ui.portal)}${opt('aktiv', 'Har portaladgang', S.ui.portal)}${opt('inviteret', 'Invitation sendt', S.ui.portal)}${opt('mangler', 'Mangler adgang', S.ui.portal)}</select>
+    <select data-c="sort">${[['navn','Sortér: navn'],['start','Sortér: nyeste først'],['kontakt','Sortér: seneste kontakt'],['opf','Sortér: næste opfølgning'],['antal','Sortér: flest brobygninger'],['afd','Sortér: afdeling']].map(([k, l]) => opt(k, l, S.ui.sort)).join('')}</select>
+    <span class="grow"></span>
+    <button class="btn" data-a="mail-list" title="Mail til alle i listen herunder">✉ Mail til alle ${L.length} viste</button>
+    <button class="btn" data-a="export-csv">Eksportér</button>
+    <button class="btn pri" data-a="new-person" data-v="aktiv">+ Ny brobygger</button>
+  </div>
+  ${sel.size ? `<div class="bulk"><b>${sel.size} valgt</b><span class="grow"></span>
+     <button class="btn sm" data-a="bulk-mail">✉ Mail til valgte (Bcc)</button>
+     <button class="btn sm" data-a="bulk-invite">Invitér til portal</button>
+     <button class="btn sm" data-a="bulk-opf">Sæt opfølgning</button>
+     <button class="btn sm ghost" data-a="sel-none">Ryd valg</button></div>` : ''}
+  <div class="tw"><table class="bbt">
+    <thead><tr><th style="width:28px"><input type="checkbox" data-a="sel-all" ${allSel ? 'checked' : ''}></th><th>Navn</th><th>Status</th><th>Program</th><th>Uddannelse</th>${showAfd() ? '<th>Afdeling</th>' : ''}<th>Kontaktperson</th><th title="Sidste 3 brobyggeraftener">Aftener</th><th class="num">Brobygn.</th><th>Portal</th><th>Næste</th></tr></thead>
+    <tbody>
+    ${L.map(p => {
+      const next = p.opfolgning?.dato ? `<span class="${daysUntil(p.opfolgning.dato) < 0 ? 'st y' : 'small'}" title="${esc(p.opfolgning.note || '')}">${fmtShort(p.opfolgning.dato)}</span>` : p.status === 'pause' && p.pause?.til ? `<span class="small muted">retur ${fmtShort(p.pause.til)}</span>` : '';
+      return `<tr class="click ${sel.has(p.id) ? 'sel' : ''}" data-a="open" data-id="${p.id}">
+        <td><input type="checkbox" data-a="sel" data-id="${p.id}" ${sel.has(p.id) ? 'checked' : ''}></td>
+        <td><b>${esc(p.navn)}</b><div class="small muted">${esc(p.pronomen || '')}${p.sprog?.length ? ' · ' + esc(p.sprog.join(', ')) : ''}</div>${p.email ? `<a class="small mail" href="mailto:${esc(p.email)}" title="Skriv mail til ${esc(p.navn)}">✉ ${esc(p.email)}</a>` : ''}</td>
+        <td>${chipStatus(p.status)}</td>
+        <td class="hm">${progChips(p.programmer)}</td>
+        <td class="hm">${esc(p.uddannelse)}<div class="small muted">${esc(p.semester || '')}</div></td>
+        ${showAfd() ? `<td class="hm">${esc(p.afdeling)}</td>` : ''}
+        <td class="hm">${esc(p.kontaktperson || '')}</td>
+        <td style="white-space:nowrap" class="dts">${dots(p)}</td>
+        <td class="num hm">${p.antal || 0}</td>
+        <td class="hm">${portalChip(p)}</td>
+        <td class="nx">${next}</td></tr>`;
+    }).join('') || `<tr><td colspan="11" class="empty">Ingen brobyggere matcher.</td></tr>`}
+    </tbody></table></div>
+  <p class="small muted">${L.length} vist. Klik på en række for at åbne profilen.</p>`;
+}
+
+/* ---------- Aftener & supervision ---------- */
+function aftenAfd(){
+  if (!showAfd()) return afdScope();
+  return S.ui.aftenAfd || cfg().afdelinger[0];
+}
+function vAftener(){
+  const a = aftenAfd();
+  const evs = eventsFor(a).slice(-6);
+  const P = S.personer.filter(p => p.afdeling === a && ['aktiv','pause'].includes(p.status)).sort((x, y) => x.navn.localeCompare(y.navn));
+  const pick = showAfd() ? `<label class="small muted">Afdeling <select data-c="aftenAfd">${cfg().afdelinger.map(x => opt(x, x, a)).join('')}</select></label>` : '';
+  const tabs = `<div class="tabs">${[['fremmoede','Fremmøde på brobyggeraftener'],['supervision','Supervision']].map(([k, l]) => `<button class="tab ${S.ui.aftenTab === k ? 'on' : ''}" data-a="atab" data-v="${k}">${l}</button>`).join('')}</div>`;
+  if (S.ui.aftenTab === 'supervision'){
+    return `${tabs}<div class="toolbar">${pick}<span class="muted small">Skriv fx “OK – aftale med Mette”, “Tilbudt 7/12”, “Gennemført”. Gemmes automatisk.</span></div>
+    <div class="tw"><table class="att"><thead><tr><th>Navn</th><th>Status</th><th>Start</th>${SUP_SEMS.map(k => `<th>${semLabel(k)}${k === CUR_SEM ? ' (nu)' : ''}</th>`).join('')}</tr></thead><tbody>
+    ${P.map(p => `<tr><td><span class="link" data-a="open" data-id="${p.id}">${esc(p.navn)}</span></td><td>${chipStatus(p.status)}</td><td class="small muted">${esc(p.startSemester || '')}</td>
+      ${SUP_SEMS.map(k => `<td><input type="text" data-pf="supervision.${k}" data-id="${p.id}" value="${esc(p.supervision?.[k] || '')}" placeholder="–"></td>`).join('')}</tr>`).join('')}
+    </tbody></table></div>`;
+  }
+  return `${tabs}<div class="toolbar">${pick}
+    <span class="small"><i class="dot deltog"></i>Deltog i aften <i class="dot vagtplan" style="margin-left:8px"></i>Skrevet på vagtplan <i class="dot ingen" style="margin-left:8px"></i>Hverken eller</span>
+    <span class="grow"></span><span class="small muted">Klik på en celle for at skifte</span>
+    <button class="btn pri" data-a="new-event" data-v="${esc(a)}">+ Ny aften</button></div>
+  <div class="tw"><table class="att"><thead><tr><th>Navn</th><th>Status</th>${evs.map(e => `<th title="${esc(e.titel)}" style="text-align:center">${fmtShort(e.dato)}${e.dato > TODAY_ISO ? '<div class="small muted">kommende</div>' : ''}</th>`).join('')}<th class="num">Fremmøde</th></tr></thead><tbody>
+    ${P.map(p => {
+      const past = evs.filter(e => e.dato <= TODAY_ISO), d = past.filter(e => ['deltog','vagtplan'].includes(p.fremmoede?.[e.id])).length;
+      return `<tr><td><span class="link" data-a="open" data-id="${p.id}">${esc(p.navn)}</span></td><td>${chipStatus(p.status)}</td>
+      ${evs.map(e => { const v = p.fremmoede?.[e.id] || ''; return `<td style="text-align:center"><button class="cell ${v}" data-a="cyc" data-id="${p.id}" data-ev="${e.id}" title="${ATT[v]}">${v === 'deltog' ? '✓' : v === 'vagtplan' ? 'V' : v === 'ingen' ? '–' : ''}</button></td>`; }).join('')}
+      <td class="num small">${past.length ? d + '/' + past.length : ''}</td></tr>`; }).join('') || `<tr><td colspan="9" class="empty">Ingen aktive brobyggere i ${esc(a)}.</td></tr>`}
+    <tr><td colspan="2" class="small muted"><b>I alt deltog / vagtplan</b></td>${evs.map(e => `<td style="text-align:center" class="small">${P.filter(p => p.fremmoede?.[e.id] === 'deltog').length} / ${P.filter(p => p.fremmoede?.[e.id] === 'vagtplan').length}</td>`).join('')}<td></td></tr>
+    </tbody></table></div>`;
+}
+
+/* ---------- Venteliste ---------- */
+function vVenteliste(){
+  let L = scoped().filter(p => p.status === 'venteliste');
+  const aar = [...new Set(L.map(p => p.venteliste?.aar))].sort();
+  if (S.ui.vlAar !== 'alle') L = L.filter(p => String(p.venteliste?.aar) === String(S.ui.vlAar));
+  return `<div class="toolbar">
+    <span class="muted small">Interesserede fra kontaktformular, infomøder m.m. Flyt kortene efterhånden som I tager kontakt.</span><span class="grow"></span>
+    <select data-c="vlAar">${opt('alle', 'Alle år', String(S.ui.vlAar))}${aar.map(y => opt(String(y), 'Venteliste ' + y, String(S.ui.vlAar))).join('')}</select>
+    <button class="btn pri" data-a="new-person" data-v="venteliste">+ Tilføj til venteliste</button></div>
+  <div class="kan">${VL_TRIN.map(([k, l], i) => { const C = L.filter(p => (p.venteliste?.trin || 'ny') === k).sort((a, b) => (a.oprettet || '').localeCompare(b.oprettet || ''));
+    return `<div class="col"><h4>${l}<span class="muted">${C.length}</span></h4>
+    ${C.map(p => `<div class="kc"><div class="t link" data-a="open" data-id="${p.id}">${esc(p.navn)}</div>
+      <div class="small muted">${esc(p.uddannelse || '')}${p.semester ? ', ' + esc(p.semester) : ''}${showAfd() ? ' · ' + esc(p.afdeling) : ''}</div>
+      <div style="margin-top:4px">${progChips(p.programmer)}<span class="tag">${esc(p.venteliste?.kilde || '')}</span><span class="tag">${p.venteliste?.aar || ''}</span></div>
+      ${p.noter?.[0] ? `<div class="small" style="margin-top:6px">${esc(p.noter[0].tekst)}</div>` : ''}
+      <div class="small muted" style="margin-top:4px">Oprettet ${fmt(p.oprettet)}</div>
+      <div class="acts">
+        ${i > 0 ? `<button class="btn sm" data-a="vl-move" data-id="${p.id}" data-v="${VL_TRIN[i-1][0]}">←</button>` : ''}
+        ${i < VL_TRIN.length - 1 ? `<button class="btn sm" data-a="vl-move" data-id="${p.id}" data-v="${VL_TRIN[i+1][0]}">${VL_TRIN[i+1][1]} →</button>` : ''}
+        ${i >= 2 ? `<button class="btn sm pri" data-a="convert" data-id="${p.id}">Opret som brobygger</button>` : ''}
+      </div></div>`).join('') || '<div class="small muted" style="padding:6px">Ingen</div>'}</div>`; }).join('')}</div>`;
+}
+
+/* ---------- Stoppede & alumner ---------- */
+function vStoppede(){
+  const L = scoped().filter(p => p.status === 'stoppet').sort((a, b) => (b.stop?.dato || '').localeCompare(a.stop?.dato || ''));
+  const alum = L.filter(p => p.stop?.samtykke);
+  const quotes = L.filter(p => p.stop?.exit?.some(Boolean));
+  const tab = S.ui.stopTab;
+  const ob = L.filter(p => p.offboarding?.status === 'igang');
+  const tabs = `<div class="tabs">${[['offboarding','Offboarding i gang', ob.length],['stoppede','Stoppede', L.length],['alumner','Alumnenetværk', alum.length],['citater','Exit-svar & citater', quotes.length],['aarsager','Stop-årsager', null]].map(([k, l, n]) => `<button class="tab ${tab === k ? 'on' : ''}" data-a="sotab" data-v="${k}">${l}${n != null ? `<span class="c">${n}</span>` : ''}</button>`).join('')}</div>`;
+  const stillAccess = L.filter(p => ['aktiv','inviteret'].includes(p.entra?.status));
+  const warn = stillAccess.length ? `<div class="box r" style="margin-bottom:12px"><b>${stillAccess.length} stoppede har stadig portaladgang.</b> De bør fjernes fra gruppen “${esc(cfg().entra.gruppeNavn)}”. <button class="btn sm red" data-a="remove-access-all">Fjern adgang for alle ${stillAccess.length}</button></div>` : '';
+  if (tab === 'offboarding'){
+    return tabs + `<p class="muted small" style="margin-top:0">Når en brobygger stoppes, startes offboarding-flowet. Tjeklisten og skabelonerne (afskedsmail, brobyggerbevis, udtalelse) tilrettes under Indstillinger.</p>
+    <div class="tw"><table><thead><tr><th>Navn</th>${showAfd() ? '<th>Hovedsæde</th>' : ''}<th>Stoppet</th><th>Årsag</th><th style="width:180px">Fremdrift</th><th>Næste punkt</th><th>Frist</th></tr></thead><tbody>
+    ${ob.map(p => { const [n, m] = obProgress(p), frist = isoOf(addDays(parseISO(p.offboarding.start), cfg().offboarding.fristDage || 21));
+      return `<tr class="click" data-a="ob-open" data-id="${p.id}"><td><b>${esc(p.navn)}</b><div class="small muted">${esc(p.kontaktperson || '')}</div></td>${showAfd() ? `<td>${esc(p.afdeling)}</td>` : ''}<td>${fmt(p.stop?.dato)}</td><td>${esc(p.stop?.aarsag || '')}</td>
+        <td><div class="row" style="gap:6px;flex-wrap:nowrap"><div class="prog grow"><i style="width:${n / m * 100}%"></i></div><span class="small muted">${n}/${m}</span></div></td>
+        <td class="small">${n === m ? '<span class="st g">Klar til afslutning</span>' : esc(obNext(p).titel)}</td><td class="small ${daysUntil(frist) < 0 ? 'st y' : ''}">${fmt(frist)}</td></tr>`; }).join('') || `<tr><td colspan="7" class="empty">Ingen offboardinger i gang.</td></tr>`}
+    </tbody></table></div>`;
+  }
+  if (tab === 'citater'){
+    return tabs + (quotes.map(p => `<div class="card" style="margin-bottom:12px"><div class="row"><b>${esc(p.navn)}</b><span class="muted small">${esc(p.uddannelse)} · ${esc(p.afdeling)} · stoppet ${fmt(p.stop.dato)}</span></div>
+      ${cfg().exitSpm.map((q, i) => p.stop.exit[i] ? `<div class="small muted" style="margin-top:8px">${esc(q)}</div><div class="quote">${esc(p.stop.exit[i])}</div>` : '').join('')}</div>`).join('') || '<div class="empty">Ingen exit-svar endnu. De kan udfyldes, når en brobygger stoppes.</div>');
+  }
+  if (tab === 'aarsager'){
+    const c = {}; L.forEach(p => { const k = p.stop?.aarsag || 'Ukendt'; c[k] = (c[k] || 0) + 1; });
+    const arr = Object.entries(c).sort((a, b) => b[1] - a[1]), max = Math.max(1, ...arr.map(x => x[1]));
+    return tabs + `<div class="card" style="max-width:720px"><h2>Hvorfor stopper brobyggere? <span class="muted">(${L.length})</span></h2>
+      ${arr.map(([k, n]) => `<div class="hbar"><span class="lb">${esc(k)}</span><div class="tr"><i style="width:${n/max*100}%;background:var(--pri)"></i></div><span class="v">${n}</span></div>`).join('')}
+      <p class="small muted">Tip: Registrér altid en årsag – “Ukendt” gør det svært at lære noget.</p></div>`;
+  }
+  const rows = tab === 'alumner' ? alum : L;
+  return tabs + warn + `<div class="toolbar"><span class="muted small">${tab === 'alumner' ? 'Tidligere brobyggere, der har givet samtykke til at vi gemmer deres kontaktoplysninger.' : 'Brobyggere uden samtykke anonymiseres automatisk ved stop (GDPR): navn, adresse, e-mail og telefon slettes, og kun brobygger-nummeret bevares til statistik.'}</span><span class="grow"></span>
+    ${tab === 'alumner' ? `<button class="btn" data-a="alum-mail">✉ Mail til alumner (Bcc)</button>` : ''}</div>
+  <div class="tw"><table><thead><tr><th>Navn</th><th>Uddannelse</th>${showAfd() ? '<th>Afdeling</th>' : ''}<th>Program</th><th>Periode</th><th>Stop-årsag</th><th class="num">Brobygn.</th><th>Samtykke</th><th>Portal</th></tr></thead><tbody>
+  ${rows.map(p => `<tr class="click" data-a="open" data-id="${p.id}"><td><b>${esc(p.navn)}</b>${p.email ? `<div class="small muted">${esc(p.email)}</div>` : ''}</td><td>${esc(p.uddannelse)}</td>${showAfd() ? `<td>${esc(p.afdeling)}</td>` : ''}
+    <td>${progChips(p.programmer)}</td><td class="small">${esc(p.startSemester || '?')} – ${fmt(p.stop?.dato)}</td><td>${esc(p.stop?.aarsag || '')}</td><td class="num">${p.antal || 0}</td>
+    <td>${p.stop?.samtykke ? '<span class="st g">Ja</span>' : p.offboarding?.status === 'igang' ? '<span class="st b">Offboarding i gang</span>' : p.anonPlan && !p.anonymiseret ? `<span class="st y">Anonymiseres ${fmtShort(p.anonPlan.dato)}</span>` : '<span class="st x">Nej – anonymiseret</span>'}</td><td>${portalChip(p)}</td></tr>`).join('') || `<tr><td colspan="9" class="empty">Ingen.</td></tr>`}
+  </tbody></table></div>`;
+}
+
+/* ---------- Indstillinger ---------- */
+function vIndstillinger(){
+  const c = cfg(), e = c.entra, admin = me().rolle === 'admin';
+  const hs = S.hovedsaede || 'alle';
+  const hsUsers = hs === 'alle' ? users().filter(x => x.rolle === 'admin') : users().filter(x => x.afdeling === hs);
+  const ob = c.offboarding;
+  return `<div class="card" style="margin-bottom:16px"><h2>Min profil</h2>
+    <div class="row" style="align-items:flex-end;gap:14px">
+      <div class="f"><label>Mit hovedsæde</label><select data-c="hs">${opt('alle', 'Landskontor – alle hovedsæder', hs)}${c.afdelinger.map(a => opt(a, a, hs)).join('')}</select></div>
+      <div class="f"><label>Mit navn</label><select data-c="user">${hsUsers.map(x => opt(x.id, x.rolle === 'admin' ? 'Landskoordinator (admin)' : x.navn + ' – rådgiver', S.userId)).join('')}</select></div>
+      <p class="small muted grow" style="margin:0">Du ser kun brobyggere, aftener, venteliste og huskeliste for dit eget hovedsæde. Valget huskes i denne browser. I den færdige løsning kommer hovedsæde og rolle automatisk fra jeres Microsoft-login.</p>
+    </div></div>
+  <div class="card" style="margin-bottom:16px"><h2>Offboarding – tjekliste og skabeloner</h2>
+    <p class="small muted" style="margin-top:0">Bygger på “Procedure for offboarding af brobyggere”. Punkter mærket <span class="tagf">FORSLAG</span> er tilføjet som forslag – ret, flyt eller fjern dem.</p>
+    <div class="fgrid">
+      <div class="f"><label>Organisationens navn</label><input type="text" data-cfg="orgNavn" value="${esc(c.orgNavn || '')}" ${admin ? '' : 'disabled'}></div>
+      <div class="f"><label>Frist for offboarding (dage)</label><input type="number" data-cfg="offboarding.fristDage" value="${ob.fristDage}" ${admin ? '' : 'disabled'}></div>
+      <div class="f"><label>Fortrydelsesfrist før anonymisering (dage)</label><input type="number" min="0" data-cfg="anonDage" value="${anonDays()}" ${admin ? '' : 'disabled'}></div>
+      <div class="f"><label>Link til spørgeskema</label><input type="text" data-cfg="offboarding.spoergeskema" value="${esc(ob.spoergeskema)}" placeholder="https://forms.office.com/r/…" ${admin ? '' : 'disabled'}>
+        <div class="small muted">Brug Forms’ <b>“Indsaml svar”</b>-link (forms.office.com/r/…). Redigeringslinket (DesignPage) kan brobyggerne ikke åbne.</div></div>
+      <div class="f"><label>Link til tilmelding til alumnenetværket</label><input type="text" data-cfg="offboarding.alumneLink" value="${esc(ob.alumneLink)}" placeholder="https://…" ${admin ? '' : 'disabled'}></div>
+    </div>
+    <div class="sec">Tjekliste</div>
+    ${ob.trin.map((t, i) => `<div class="row" style="margin-bottom:6px;flex-wrap:nowrap">
+      <span class="tag" style="width:92px;text-align:center">${{mail:'Mail', dok:'Dokument', exit:'Spørgeskema', alumne:'Alumne', portal:'Portal', check:'Tjekpunkt'}[t.type]}</span>
+      <input type="text" class="grow" data-cfg="offboarding.trin.${i}.titel" value="${esc(t.titel)}" ${admin ? '' : 'disabled'}>
+      ${['mail','dok'].includes(t.type) ? `<select data-cfg="offboarding.trin.${i}.skabelon" ${admin ? '' : 'disabled'}>${c.skabeloner.filter(x => x.type === t.type).map(x => opt(x.id, x.navn, t.skabelon)).join('')}</select>` : ''}
+      ${admin ? `<button class="btn sm ghost" data-a="ob-move" data-i="${i}" data-d="-1" title="Flyt op">↑</button><button class="btn sm ghost" data-a="ob-move" data-i="${i}" data-d="1" title="Flyt ned">↓</button>${['alumne'].includes(t.type) ? '' : `<button class="btn sm ghost" data-a="ob-del-step" data-i="${i}" title="Fjern">✕</button>`}` : ''}</div>`).join('')}
+    ${admin ? `<button class="btn sm" data-a="ob-add-step">+ Tilføj punkt</button>` : ''}
+    <div class="sec">Skabeloner</div>
+    <p class="small muted" style="margin-top:0">Flettefelter: {fornavn} {navn} {afdeling} {uddannelse} {startet} {stoppet} {antal} {program} {kontaktperson} {organisation} {dato} {spoergeskema} {alumne}. Tekst i [firkantede parenteser] markeres som “skal tilrettes”.</p>
+    <div class="grid g2">${c.skabeloner.map((t, i) => `<div class="box">
+      <div class="row"><input type="text" class="grow" style="font-weight:600" data-cfg="skabeloner.${i}.navn" value="${esc(t.navn)}" ${admin ? '' : 'disabled'}><span class="tag">${t.type === 'mail' ? 'Mail' : 'Dokument'}</span></div>
+      <div class="f" style="margin-top:8px"><label>${t.type === 'mail' ? 'Emne' : 'Overskrift'}</label><input type="text" data-cfg="skabeloner.${i}.${t.type === 'mail' ? 'emne' : 'titel'}" value="${esc(t.type === 'mail' ? t.emne : t.titel)}" ${admin ? '' : 'disabled'}></div>
+      ${t.type === 'dok' ? `<div class="f" style="margin-top:8px"><label>Layout</label><select data-cfg="skabeloner.${i}.layout" ${admin ? '' : 'disabled'}>${opt('bevis', 'Bevis (centreret med ramme)', t.layout)}${opt('brev', 'Brev (fx udtalelse)', t.layout)}</select></div>` : `<div class="f" style="margin-top:8px"><label>Påmindelse om vedhæftning</label><input type="text" data-cfg="skabeloner.${i}.vedhaeft" value="${esc(t.vedhaeft || '')}" ${admin ? '' : 'disabled'}></div>`}
+      <div class="f" style="margin-top:8px"><label>Tekst</label><textarea rows="8" data-cfg="skabeloner.${i}.tekst" ${admin ? '' : 'disabled'}>${esc(t.tekst)}</textarea></div>
+      <div class="row" style="margin-top:6px"><button class="btn sm" data-a="tpl-preview" data-tpl="${t.id}">Forhåndsvis</button><span class="grow"></span>${admin ? `<button class="btn sm red" data-a="tpl-del" data-i="${i}">Slet</button>` : ''}</div></div>`).join('')}</div>
+    ${admin ? `<div class="row" style="margin-top:10px"><button class="btn sm" data-a="tpl-add" data-v="mail">+ Ny mailskabelon</button><button class="btn sm" data-a="tpl-add" data-v="dok">+ Nyt dokument (fx bevis/udtalelse)</button></div>` : ''}
+  </div>
+  <div class="grid g2">
+  <div class="card"><h2>Microsoft Entra – gæstebrugere & portaladgang</h2>
+    <p class="small muted" style="margin-top:0">Når en brobygger inviteres, oprettes vedkommende som <b>gæstebruger</b> i jeres Microsoft-tenant og tilføjes sikkerhedsgruppen nedenfor. Når en brobygger stoppes, fjernes de fra gruppen igen.</p>
+    <div class="box ${e.demo ? 'y' : 'g'}" style="margin-bottom:12px"><label class="row"><input type="checkbox" data-cfg="entra.demo" ${e.demo ? 'checked' : ''} ${admin ? '' : 'disabled'}> <b>Demotilstand</b> – kald til Microsoft simuleres (intet sendes)</label></div>
+    <div class="fgrid">
+      <div class="f full"><label>Sikkerhedsgruppe (navn)</label><input type="text" data-cfg="entra.gruppeNavn" value="${esc(e.gruppeNavn)}" ${admin ? '' : 'disabled'}></div>
+      <div class="f"><label>Gruppe-ID (Object ID)</label><input type="text" data-cfg="entra.gruppeId" value="${esc(e.gruppeId)}" placeholder="00000000-0000-…" ${admin ? '' : 'disabled'}></div>
+      <div class="f"><label>Tenant</label><input type="text" data-cfg="entra.tenant" value="${esc(e.tenant)}" ${admin ? '' : 'disabled'}></div>
+      <div class="f"><label>Backend-API (Azure Function)</label><input type="text" data-cfg="entra.apiUrl" value="${esc(e.apiUrl)}" ${admin ? '' : 'disabled'}></div>
+      <div class="f"><label>Redirect efter accept</label><input type="text" data-cfg="entra.redirectUrl" value="${esc(e.redirectUrl)}" ${admin ? '' : 'disabled'}></div>
+      <div class="f full"><label>Standard-invitationstekst</label><textarea rows="3" data-cfg="entra.besked" ${admin ? '' : 'disabled'}>${esc(e.besked)}</textarea></div>
+    </div>
+    <p class="small muted">Gruppe-ID og hemmeligheder bruges kun af backend’en. Browseren kalder aldrig Microsoft Graph direkte. Se <code>azure/README.md</code>.</p>
+  </div>
+  <div class="grid">
+  <div class="card"><h2>Importér fra Excel</h2>
+    <p class="small muted" style="margin-top:0">Indlæs en afdelings eksisterende brobygger-ark (samme format som Aarhus-arket). Fanerne <i>Brobyggere, Tværkulturelle, VF-stud, Stoppede, Alumnenetværk</i> og <i>Venteliste ÅÅÅÅ</i> genkendes. Filen læses kun her i browseren – intet uploades.</p>
+    <div class="row"><select id="impAfd">${(admin ? c.afdelinger : [me().afdeling]).map(a => opt(a, a, 'Aarhus')).join('')}</select>
+      <label class="small row"><input type="checkbox" id="impReplace" checked> Erstat afdelingens nuværende data</label></div>
+    <div class="row" style="margin-top:10px"><input type="file" id="impFile" accept=".xlsx,.xls"><button class="btn pri" data-a="import">Importér</button></div>
+    <div id="impLog" class="small" style="margin-top:8px"></div>
+  </div>
+  <div class="card"><h2>Data</h2>
+    <div class="row"><button class="btn" data-a="export-csv-all">Eksportér alt (CSV)</button><button class="btn" data-a="export-json">Backup (JSON)</button>
+      <label class="btn" style="cursor:pointer">Gendan backup<input type="file" id="jsonFile" accept=".json" hidden data-c="restore"></label>
+      <button class="btn red" data-a="reset">Nulstil demodata</button></div>
+  </div>
+  </div>
+  <div class="card"><h2>Programmer</h2>
+    <p class="small muted" style="margin-top:0">Koderne fra Excel-arket. Tilret betegnelserne, så de passer til jeres sprogbrug.</p>
+    ${c.programmer.map((p, i) => `<div class="row" style="margin-bottom:6px"><input type="text" style="width:100px" data-cfg="programmer.${i}.kode" value="${esc(p.kode)}" ${admin ? '' : 'disabled'}><input type="text" class="grow" data-cfg="programmer.${i}.navn" value="${esc(p.navn)}" ${admin ? '' : 'disabled'}></div>`).join('')}
+    ${admin ? `<button class="btn sm" data-a="add-prog">+ Tilføj program</button>` : ''}
+  </div>
+  <div class="card"><h2>Afdelinger & rådgivere</h2>
+    <p class="small muted" style="margin-top:0">Rådgivere adskilt med komma. I produktion styres dette af Entra-grupper (fx “CRM-rådgivere Aarhus”).</p>
+    ${c.afdelinger.map((a, i) => `<div class="row" style="margin-bottom:6px"><input type="text" style="width:140px" data-cfg="afd.${i}" value="${esc(a)}" ${admin ? '' : 'disabled'}><input type="text" class="grow" data-cfg="raad.${esc(a)}" value="${esc((c.raadgivere[a] || []).join(', '))}" ${admin ? '' : 'disabled'}></div>`).join('')}
+  </div>
+  </div>`;
+}
+
+const VIEW_FN = {overblik: vOverblik, huskeliste: vHuskeliste, brobyggere: vBrobyggere, aftener: vAftener, venteliste: vVenteliste, stoppede: vStoppede, indstillinger: vIndstillinger};
+
+/* ---------- Profil-skuffe ---------- */
+function openDrawer(id){ S.ui.open = id; S.ui.dTab = S.ui.dTab || 'info'; renderDrawer(); }
+function closeDrawer(){ S.ui.open = null; renderDrawer(); }
+function renderDrawer(){
+  const d = $('#drawer'), sc = $('#scrim');
+  const p = S.ui.open && getP(S.ui.open);
+  if (!p){ d.classList.remove('open'); sc.classList.remove('open'); return; }
+  d.classList.add('open'); sc.classList.add('open');
+  const scroll = d.querySelector('.db')?.scrollTop || 0;
+  const t = S.ui.dTab;
+  const acts = [];
+  if (p.status === 'aktiv') acts.push(`<button class="btn sm" data-a="pause" data-id="${p.id}">Sæt på pause</button>`, `<button class="btn sm red" data-a="stop" data-id="${p.id}">Stop som brobygger</button>`);
+  if (p.status === 'pause') acts.push(`<button class="btn sm pri" data-a="reactivate" data-id="${p.id}">Genaktivér</button>`, `<button class="btn sm red" data-a="stop" data-id="${p.id}">Stop som brobygger</button>`);
+  if (p.status === 'venteliste') acts.push(`<button class="btn sm pri" data-a="convert" data-id="${p.id}">Opret som brobygger</button>`, `<button class="btn sm red" data-a="delete" data-id="${p.id}">Fjern fra venteliste</button>`);
+  if (p.status === 'stoppet' && !p.anonymiseret) acts.push(`<button class="btn sm" data-a="reactivate" data-id="${p.id}">Genaktivér som brobygger</button>`);
+  if (p.status !== 'stoppet') acts.push(`<button class="btn sm" data-a="opf" data-id="${p.id}">${p.opfolgning ? 'Ret opfølgning' : 'Sæt opfølgning'}</button>`);
+  const contact = [p.tlf ? `<a class="btn sm" href="tel:${esc(p.tlf)}">☎ ${esc(p.tlf)}</a>` : '', p.email ? `<a class="btn sm" href="mailto:${esc(p.email)}" title="Åbn ny mail til ${esc(p.email)}">✉ ${esc(p.email)}</a>` : ''].join('');
+
+  let body = '';
+  if (t === 'info') body = drawerInfo(p);
+  if (t === 'noter') body = `<div class="f"><textarea id="noteTxt" rows="3" placeholder="Skriv en note – fx “Ringet, tager vagt 14/1”"></textarea></div>
+     <div class="row" style="margin-top:6px"><label class="small row"><input type="checkbox" id="noteKontakt" checked> Registrér som kontakt i dag</label><span class="grow"></span><button class="btn pri sm" data-a="add-note" data-id="${p.id}">Tilføj note</button></div>
+     <div class="sec">Historik</div>
+     ${(p.noter || []).map(n => `<div class="note"><div class="m">${fmt(n.dato)} · ${esc(n.af)}</div>${esc(n.tekst)}</div>`).join('') || '<div class="muted small">Ingen noter endnu.</div>'}`;
+  if (t === 'aftener'){
+    const evs = eventsFor(p.afdeling).slice(-6);
+    body = `<div class="sec" style="margin-top:0">Brobyggeraftener (${esc(p.afdeling)})</div>
+      ${evs.map(e => { const v = p.fremmoede?.[e.id] || ''; return `<div class="row" style="padding:4px 0"><button class="cell ${v}" data-a="cyc" data-id="${p.id}" data-ev="${e.id}">${v === 'deltog' ? '✓' : v === 'vagtplan' ? 'V' : v === 'ingen' ? '–' : ''}</button><span style="width:110px">${fmt(e.dato)}</span><span class="muted small">${ATT[v]}</span></div>`; }).join('') || '<div class="muted small">Ingen aftener.</div>'}
+      <div class="sec">Supervision</div>
+      <div class="fgrid">${SUP_SEMS.map(k => `<div class="f full"><label>${semLabel(k)}${k === CUR_SEM ? ' (nuværende)' : ''}</label><input type="text" data-f="supervision.${k}" value="${esc(p.supervision?.[k] || '')}"></div>`).join('')}</div>
+      <div class="sec">Brobygninger</div>
+      <div class="row"><input type="number" min="0" style="width:90px" data-f="antal" value="${p.antal || 0}"><button class="btn sm" data-a="antal-plus" data-id="${p.id}">+1 brobygning</button><span class="small muted">Antal gennemførte aftaler (ekskl. aflyste)</span></div>`;
+  }
+  if (t === 'portal') body = drawerPortal(p);
+  if (t === 'offboarding') body = p.offboarding ? drawerOffboarding(p) : '<div class="muted">Ingen offboarding.</div>';
+
+  d.innerHTML = `<div class="dh">
+      <div class="row"><h3 class="grow">${esc(p.navn)}</h3><button class="btn ghost" data-a="close-drawer" title="Luk">✕</button></div>
+      <div class="row small" style="margin:6px 0 10px">${chipStatus(p.status)} ${progChips(p.programmer)} <span class="muted">${esc(p.afdeling)} · kontaktperson: ${esc(p.kontaktperson || '–')}</span> ${portalChip(p)}</div>
+      ${p.anonPlan && !p.anonymiseret ? `<div class="box r small" style="margin-bottom:10px">🕒 <b>Anonymiseres ${fmt(p.anonPlan.dato)}</b> (${relDate(p.anonPlan.dato).toLowerCase()}) – planlagt af ${esc(p.anonPlan.af)}. <button class="btn sm" data-a="anon-undo" data-id="${p.id}">Fortryd</button> <button class="btn sm red" data-a="anon-now" data-id="${p.id}">Anonymisér nu</button></div>` : ''}
+      ${p.opfolgning ? `<div class="box y small" style="margin-bottom:10px">📌 Opfølgning ${fmt(p.opfolgning.dato)} (${relDate(p.opfolgning.dato).toLowerCase()}): ${esc(p.opfolgning.note || '')} <button class="btn sm ghost" data-a="opf-clear" data-id="${p.id}">Fjern</button></div>` : ''}
+      <div class="row" style="gap:6px;margin-bottom:12px">${contact}${acts.join('')}</div>
+      <div class="tabs" style="margin:0;border:0">${[...(p.offboarding ? [['offboarding', p.offboarding.status === 'igang' ? `Offboarding ${obProgress(p).join('/')}` : 'Offboarding']] : []), ['info','Oplysninger'],['noter',`Noter (${(p.noter || []).length})`],['aftener','Aftener & supervision'],['portal','Portaladgang']].map(([k, l]) => `<button class="tab ${t === k ? 'on' : ''}" data-a="dtab" data-v="${k}">${l}</button>`).join('')}</div>
+    </div><div class="db">${body}</div>`;
+  d.querySelector('.db').scrollTop = scroll;
+}
+
+function drawerInfo(p){
+  const c = cfg(), dis = p.anonymiseret ? 'disabled' : '';
+  const f = (label, key, type = 'text', extra = '') => `<div class="f ${extra}"><label>${label}</label><input type="${type}" data-f="${key}" value="${esc(key.split('.').reduce((o, k) => o?.[k], p) ?? '')}" ${dis}></div>`;
+  let pauseBox = '', stopBox = '', vlBox = '';
+  if (p.status === 'pause') pauseBox = `<div class="sec">Pause</div><div class="box y"><div class="fgrid">${f('Pause fra', 'pause.fra', 'date')}${f('Forventet retur / kontakt igen', 'pause.til', 'date')}${f('Årsag', 'pause.aarsag', 'text', 'full')}</div></div>`;
+  if (p.status === 'stoppet') stopBox = `<div class="sec">Stop</div><div class="box"><div class="fgrid">${f('Stoppet dato', 'stop.dato', 'date')}
+     <div class="f"><label>Årsag</label><select data-f="stop.aarsag">${c.stopAarsager.map(a => opt(a, a, p.stop?.aarsag)).join('')}</select></div></div>
+     <p class="small" style="margin:8px 0 0">Samtykke til opbevaring: <b>${p.stop?.samtykke === true ? 'Ja (alumnenetværk)' : p.stop?.samtykke === false ? 'Nej' : 'Ikke afklaret endnu (offboarding)'}</b>${p.stop?.gdprSlettet ? ` · personoplysninger slettet ${fmt(p.stop.gdprSlettet)}` : ''}</p>${p.stop?.samtykke && !p.anonymiseret ? `<button class="btn sm red" style="margin-top:8px" data-a="anon" data-id="${p.id}">Udmeld af alumnenetværk og anonymisér</button>` : ''}</div>`;
+  if (p.status === 'venteliste') vlBox = `<div class="sec">Venteliste</div><div class="box"><div class="fgrid">
+     <div class="f"><label>Trin</label><select data-f="venteliste.trin">${VL_TRIN.map(([k, l]) => opt(k, l, p.venteliste?.trin)).join('')}</select></div>
+     ${f('År', 'venteliste.aar', 'number')}${f('Kilde', 'venteliste.kilde', 'text', 'full')}</div></div>`;
+  return `${pauseBox}${stopBox}${vlBox}
+  <div class="sec" ${pauseBox || stopBox || vlBox ? '' : 'style="margin-top:0"'}>Kontakt</div>
+  <div class="fgrid">
+    ${f('Navn', 'navn', 'text', 'full')}
+    ${f('E-mail', 'email', 'email')}${f('Telefon', 'tlf', 'tel')}
+    ${f('Adresse', 'adresse', 'text', 'full')}
+    <div class="f"><label>Pronomen</label><select data-f="pronomen" ${dis}>${['', 'Hun/hende', 'Han/ham', 'De/dem'].map(x => opt(x, x || '–', p.pronomen)).join('')}</select></div>
+    <div class="f"><label>Kontaktperson (rådgiver)</label><select data-f="kontaktperson">${opt('', '–', p.kontaktperson)}${(c.raadgivere[p.afdeling] || []).map(r => opt(r, r, p.kontaktperson)).join('')}</select></div>
+    ${me().rolle === 'admin' ? `<div class="f"><label>Afdeling</label><select data-f="afdeling">${c.afdelinger.map(a => opt(a, a, p.afdeling)).join('')}</select></div>` : ''}
+  </div>
+  <div class="sec">Brobygger</div>
+  <div class="f" style="margin-bottom:10px"><label>Program</label>${c.programmer.map(x => `<button class="tog ${p.programmer?.includes(x.kode) ? 'on' : ''}" data-a="toggle-prog" data-id="${p.id}" data-v="${esc(x.kode)}" title="${esc(x.navn)}">${esc(x.kode)}</button>`).join('')}</div>
+  <div class="fgrid">
+    ${f('Uddannelse', 'uddannelse')}${f('Semester', 'semester')}
+    ${f('Startet hos os', 'startSemester')}
+    <div class="f"><label>Sprog (adskil med komma)</label><input type="text" data-f="sprog" data-type="list" value="${esc((p.sprog || []).join(', '))}" ${dis}></div>
+    <div class="f full"><label>Præferencer ift. brobygninger</label><textarea rows="2" data-f="praeferencer" ${dis}>${esc(p.praeferencer || '')}</textarea></div>
+    ${f('Praktisk (fx kost)', 'praktisk', 'text', 'full')}
+    <div class="f full"><label class="row" style="color:var(--ink)"><input type="checkbox" data-f="fotosamtykke" ${p.fotosamtykke ? 'checked' : ''} ${dis}> Fotosamtykke</label></div>
+  </div>
+  <p class="small muted" style="margin-top:14px">Brobygger-nr. ${p.nr || '–'} · oprettet ${fmt(p.oprettet)} · sidste kontakt ${fmt(p.sidstKontakt) || '–'}</p>`;
+}
+
+function drawerPortal(p){
+  const e = p.entra || {status: 'ingen'}, c = cfg().entra;
+  const btns = [];
+  if (['ingen','fjernet','fejl'].includes(e.status) && p.status !== 'stoppet') btns.push(`<button class="btn pri" data-a="invite" data-id="${p.id}">Invitér som gæstebruger</button>`);
+  if (e.status === 'inviteret') btns.push(`<button class="btn" data-a="check-status" data-id="${p.id}">Opdatér status</button>`, `<button class="btn" data-a="invite" data-id="${p.id}">Gensend invitation</button>`);
+  if (['aktiv','inviteret'].includes(e.status)) btns.push(`<button class="btn red" data-a="remove-access" data-id="${p.id}">Fjern fra “${esc(c.gruppeNavn)}”</button>`);
+  return `<div class="box ${e.status === 'aktiv' ? 'g' : e.status === 'inviteret' ? 'y' : ''}">
+    <div style="font-size:15px">${portalChip(p)}</div>
+    <div class="small" style="margin-top:6px">${e.status === 'aktiv' ? `Gæstebruger i ${esc(c.tenant)} og medlem af <b>${esc(c.gruppeNavn)}</b>.` :
+      e.status === 'inviteret' ? `Invitation sendt ${fmt(e.dato)} til ${esc(p.email)}. Afventer at brobyggeren accepterer.` :
+      e.status === 'fjernet' ? `Fjernet fra gruppen ${fmt(e.dato)}. Gæstekontoen kan slettes helt af IT efter jeres sletteregler.` :
+      e.status === 'fejl' ? `Seneste forsøg fejlede: ${esc(e.fejl || '')}` : 'Brobyggeren er ikke oprettet i Microsoft endnu.'}</div>
+    ${e.userId ? `<div class="small muted" style="margin-top:6px">Entra Object ID: <code>${esc(e.userId)}</code></div>` : ''}
+  </div>
+  <div class="row" style="margin-top:12px">${btns.join('')}</div>
+  <div class="sec">Sådan virker det</div>
+  <ol class="small" style="padding-left:18px;margin:0">
+    <li>CRM’et kalder jeres backend (Azure Function) med e-mail og navn.</li>
+    <li>Backend’en opretter en gæsteinvitation via Microsoft Graph (<code>POST /invitations</code>) – Microsoft sender invitationsmailen.</li>
+    <li>Gæstebrugeren tilføjes straks sikkerhedsgruppen <b>${esc(c.gruppeNavn)}</b> (<code>POST /groups/{id}/members/$ref</code>), som giver adgang til portalen.</li>
+    <li>Når brobyggeren stoppes, fjernes medlemskabet (<code>DELETE …/members/{id}/$ref</code>).</li>
+  </ol>`;
+}
+
+/* ---------- Modaler ---------- */
+function modal(html, wide){
+  $('#modal').innerHTML = `<div class="modal-bg" data-a="modal-bg"><div class="modal ${wide ? 'wide' : ''}">${html}</div></div>`;
+  const first = $('#modal').querySelector('input:not([type=checkbox]):not([type=radio]),textarea,select');
+  if (first) first.focus();
+}
+const closeModal = () => { $('#modal').innerHTML = ''; };
+const mv = id => { const el = document.getElementById(id); return el ? (el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.value.trim()) : ''; };
+
+function pauseModal(p){
+  modal(`<h3>Sæt ${esc(p.navn)} på pause</h3><p class="small muted">Personen vises på huskelisten, når pausen nærmer sig sin slutdato.</p>
+  <div class="fgrid"><div class="f"><label>Fra</label><input type="date" id="m_fra" value="${TODAY_ISO}"></div>
+  <div class="f"><label>Forventet retur / kontakt igen</label><input type="date" id="m_til" value="${isoAdd(90)}"></div>
+  <div class="f full"><label>Årsag</label><input type="text" id="m_aarsag" placeholder="fx eksamen, praktik i udlandet, nyt job…" list="pauseL"><datalist id="pauseL">${['Eksamensperiode','Praktik','Udveksling','Nyt studiejob','Bachelorprojekt','Speciale','Barsel','Personlige forhold'].map(x => `<option value="${x}">`).join('')}</datalist></div></div>
+  <div class="acts"><button class="btn" data-a="modal-close">Annullér</button><button class="btn pri" data-a="pause-ok" data-id="${p.id}">Sæt på pause</button></div>`);
+}
+
+function stopModal(p){
+  const c = cfg(), hasAccess = ['aktiv','inviteret'].includes(p.entra?.status);
+  modal(`<h3>Stop ${esc(p.navn)} som brobygger</h3>
+  <div class="fgrid" style="margin-top:12px"><div class="f"><label>Stoppet dato</label><input type="date" id="m_dato" value="${TODAY_ISO}"></div>
+  <div class="f"><label>Årsag</label><select id="m_aarsag">${c.stopAarsager.map(a => opt(a, a, '')).join('')}</select></div></div>
+  ${hasAccess ? `<div class="box r" style="margin-top:12px"><label class="row small"><input type="checkbox" id="m_fjern" checked> <b>Fjern fra “${esc(c.entra.gruppeNavn)}” nu</b> (lukker portaladgang)</label></div>` : ''}
+  <div class="sec">Offboarding</div>
+  <label class="row small"><input type="radio" name="obm" id="m_ob" checked> <span><b>Start offboarding</b> – tjekliste med ${c.offboarding.trin.length} punkter (afskedsmail, spørgeskema, alumnenetværk, brobyggerbevis …). Personoplysninger slettes først, når offboardingen afsluttes, medmindre personen tilmelder sig alumnenetværket.</span></label>
+  <label class="row small" style="margin-top:6px"><input type="radio" name="obm" id="m_skip"> <span>Spring offboarding over og anonymisér (fx hvis det ikke er muligt at få kontakt). Sker efter ${anonDays()} dages fortrydelsesfrist. Kun brobygger-nr. ${p.nr || ''} bevares.</span></label>
+  <div class="acts"><button class="btn" data-a="modal-close">Annullér</button><button class="btn red" data-a="stop-ok" data-id="${p.id}">Stop brobygger</button></div>`, true);
+}
+
+/* ---------- Offboarding ---------- */
+const obSteps = () => cfg().offboarding.trin;
+function obDone(p, t){
+  if (t.type === 'portal') return !!p.offboarding?.done?.[t.id] || !['aktiv','inviteret'].includes(p.entra?.status);
+  if (t.type === 'alumne') return p.stop?.samtykke === true || p.stop?.samtykke === false;
+  return !!p.offboarding?.done?.[t.id];
+}
+const obProgress = p => { const T = obSteps(); return [T.filter(t => obDone(p, t)).length, T.length]; };
+const obNext = p => obSteps().find(t => !obDone(p, t)) || {titel: ''};
+const tplById = id => cfg().skabeloner.find(t => t.id === id);
+function mergeFields(p){
+  const c = cfg();
+  return {fornavn: (p.navn || '').split(' ')[0], navn: p.navn, afdeling: p.afdeling, uddannelse: p.uddannelse || '', startet: p.startSemester || '?',
+    stoppet: fmt(p.stop?.dato || TODAY_ISO), antal: String(p.antal || 0), program: (p.programmer || []).map(progName).join(', '),
+    kontaktperson: p.kontaktperson || me().navn, organisation: c.orgNavn || '', dato: fmt(TODAY_ISO),
+    spoergeskema: c.offboarding.spoergeskema || '[indsæt link til spørgeskema]', alumne: c.offboarding.alumneLink || '[indsæt link til tilmelding]'};
+}
+const mergeTxt = (txt, p) => { const F = mergeFields(p); return String(txt || '').replace(/\{(\w+)\}/g, (m, k) => F[k] != null ? F[k] : m); };
+const paras = txt => esc(txt).split(/\n{2,}/).map(x => `<p>${x.replace(/\n/g, '<br>')}</p>`).join('');
+
+function drawerOffboarding(p){
+  const o = p.offboarding, [n, m] = obProgress(p), frist = isoOf(addDays(parseISO(o.start), cfg().offboarding.fristDage || 21));
+  if (o.status === 'afsluttet') return `<div class="box g">Offboarding afsluttet ${fmt(o.slut)}. ${p.stop?.samtykke ? 'Personen er med i alumnenetværket.' : 'Personoplysningerne er slettet.'}</div>`;
+  const steps = obSteps().map(t => {
+    const done = obDone(p, t), when = o.done?.[t.id];
+    let acts = '';
+    if (t.type === 'mail' || t.type === 'dok'){ const tp = tplById(t.skabelon); acts = tp ? `<button class="btn sm ${done ? '' : 'pri'}" data-a="ob-tpl" data-id="${p.id}" data-s="${t.id}" data-tpl="${tp.id}">${t.type === 'mail' ? '✉ Skriv mail' : '📄 Lav ' + esc(tp.navn.toLowerCase())}</button>` : '<span class="small muted">Skabelon mangler</span>'; }
+    if (t.type === 'dok' || t.type === 'mail'){ const other = cfg().skabeloner.filter(x => x.type === 'dok' && x.id !== t.skabelon); if (t.type === 'dok' && other.length) acts += other.map(x => `<button class="btn sm ghost" data-a="ob-tpl" data-id="${p.id}" data-s="" data-tpl="${x.id}">${esc(x.navn)}</button>`).join(''); }
+    if (t.type === 'exit') acts = `<button class="btn sm" data-a="ob-exit" data-id="${p.id}">Notér svar</button>`;
+    if (t.type === 'portal') acts = ['aktiv','inviteret'].includes(p.entra?.status) ? `<button class="btn sm red" data-a="remove-access" data-id="${p.id}">Fjern adgang</button>` : '<span class="small muted">Ingen adgang</span>';
+    if (t.type === 'alumne') acts = `<button class="btn sm ${p.stop?.samtykke === true ? 'pri' : ''}" data-a="ob-alumne" data-id="${p.id}" data-v="ja">Ja, tilmeldt</button><button class="btn sm ${p.stop?.samtykke === false ? 'pri' : ''}" data-a="ob-alumne" data-id="${p.id}" data-v="nej">Nej</button>`;
+    const canToggle = !['portal','alumne'].includes(t.type);
+    return `<div class="obstep ${done ? 'done' : ''}">
+      <button class="ck" ${canToggle ? `data-a="ob-toggle" data-id="${p.id}" data-s="${t.id}" title="${done ? 'Fortryd' : 'Markér som udført'}"` : 'disabled'}>${done ? '✓' : ''}</button>
+      <div><span class="tt">${esc(t.titel)}</span>${t.kilde === 'forslag' ? '<span class="tagf">FORSLAG</span>' : ''}${t.besk ? `<div class="small muted">${esc(t.besk)}</div>` : ''}${when ? `<div class="small muted">Udført ${fmt(when)}</div>` : ''}</div>
+      <div class="acts">${acts}</div></div>`;
+  }).join('');
+  const keep = p.stop?.samtykke === true;
+  return `<div class="row" style="gap:10px"><div class="prog grow"><i style="width:${n / m * 100}%"></i></div><b>${n}/${m}</b></div>
+  <div class="small muted" style="margin:6px 0 4px">Startet ${fmt(o.start)} · frist ${fmt(frist)} (${relDate(frist).toLowerCase()})</div>
+  ${steps}
+  <div class="box ${keep ? 'g' : 'y'}" style="margin-top:14px"><div class="small">${keep ? 'Personen er tilmeldt alumnenetværket – kontaktoplysninger beholdes, når offboardingen afsluttes.' : `Når offboardingen afsluttes, slettes navn, adresse, e-mail, telefon og noter efter ${anonDays()} dages fortrydelsesfrist. Kun brobygger-nr. ${p.nr} bevares.`}</div>
+    <button class="btn ${keep ? 'pri' : 'red'}" style="margin-top:8px" data-a="ob-finish" data-id="${p.id}">${keep ? 'Afslut offboarding' : 'Afslut og anonymisér'}</button></div>`;
+}
+
+function tplModal(p, tplId, stepId){
+  const t = tplById(tplId); if (!t) return;
+  S.ui.tpl = {pid: p.id, tplId, stepId};
+  const body = mergeTxt(t.tekst, p);
+  if (t.type === 'mail'){
+    modal(`<h3>${esc(t.navn)} til ${esc(p.navn)}</h3>
+    <div class="fgrid" style="margin-top:10px">
+      <div class="f full"><label>Til</label><input type="text" value="${esc(p.email || '')}" id="tplTo"></div>
+      <div class="f full"><label>Emne</label><input type="text" id="tplSubj" value="${esc(mergeTxt(t.emne, p))}" data-c="tplupd"></div>
+      <div class="f full"><label>Tekst</label><textarea id="tplBody" rows="14" data-c="tplupd">${esc(body)}</textarea></div></div>
+    <div id="tplWarn"></div>
+    ${t.vedhaeft ? `<div class="small muted" style="margin-top:6px">📎 Husk at vedhæfte: ${esc(t.vedhaeft)}</div>` : ''}
+    <div class="acts"><button class="btn" data-a="modal-close">Luk</button><button class="btn" data-a="tpl-copy">Kopiér tekst</button><a class="btn" id="tplMailto" href="#">✉ Åbn i mailprogram</a>${stepId ? `<button class="btn pri" data-a="tpl-done">Markér som sendt</button>` : ''}</div>`, true);
+  } else {
+    modal(`<h3>${esc(t.navn)} – ${esc(p.navn)}</h3>
+    <div class="cert ${t.layout === 'brev' ? 'brev' : ''}" id="certBox"></div>
+    <details><summary class="small" style="cursor:pointer">Tilret teksten til ${esc(p.navn.split(' ')[0])}</summary>
+      <textarea id="tplBody" rows="10" data-c="tplupd" style="margin-top:6px">${esc(body)}</textarea></details>
+    <div id="tplWarn"></div>
+    <p class="small muted">“Udskriv / gem som PDF” virker, når filen er åbnet direkte i en browser (ikke inde i claude.ai). Vælg “Gem som PDF” som printer.</p>
+    <div class="acts"><button class="btn" data-a="modal-close">Luk</button><button class="btn" data-a="tpl-copy">Kopiér tekst</button><button class="btn" data-a="tpl-print">🖨 Udskriv / gem som PDF</button>${stepId ? `<button class="btn pri" data-a="tpl-done">Markér som sendt</button>` : ''}</div>`, true);
+  }
+  tplUpdate();
+}
+function tplUpdate(){
+  const st = S.ui.tpl; if (!st) return;
+  const p = getP(st.pid), t = tplById(st.tplId), body = mv('tplBody');
+  const w = $('#tplWarn');
+  if (w) w.innerHTML = /\[[^\]]+\]/.test(body + mv('tplSubj')) ? '<div class="box y small" style="margin-top:8px">Teksten indeholder felter i [ firkantede parenteser ], som skal tilrettes, før du sender.</div>' : '';
+  if (t.type === 'mail'){
+    const a = $('#tplMailto'); if (a) a.href = 'mailto:' + encodeURIComponent(mv('tplTo')) + '?subject=' + encodeURIComponent(mv('tplSubj')) + '&body=' + encodeURIComponent(body);
+  } else {
+    const F = mergeFields(p);
+    $('#certBox').innerHTML = `<div class="org">${esc(F.organisation)} · ${esc(F.afdeling)}</div><h1>${esc(t.titel || t.navn)}</h1><div class="nm">${esc(p.navn)}</div><div class="bd">${paras(body)}</div>
+      <div class="sig"><div>${esc(F.dato)}</div><div>${esc(F.kontaktperson)}<br>${esc(F.organisation)}, ${esc(F.afdeling)}</div></div>`;
+  }
+}
+
+function exitModal(p){
+  const c = cfg(), ex = p.stop?.exit || [];
+  modal(`<h3>Svar fra spørgeskemaet – ${esc(p.navn)}</h3><p class="small muted">Valgfrit. Svarene vises under “Exit-svar & citater” og bevares anonymt, også efter anonymisering.</p>
+  ${c.exitSpm.map((q, i) => `<div class="f" style="margin-top:8px"><label>${esc(q)}</label><textarea rows="2" id="m_exit${i}">${esc(ex[i] || '')}</textarea></div>`).join('')}
+  <div class="acts"><button class="btn" data-a="modal-close">Annullér</button><button class="btn pri" data-a="ob-exit-ok" data-id="${p.id}">Gem og markér besvaret</button></div>`, true);
+}
+
+function opfModal(ids){
+  const p = ids.length === 1 ? getP(ids[0]) : null;
+  modal(`<h3>Opfølgning${p ? ' – ' + esc(p.navn) : ` for ${ids.length} brobyggere`}</h3>
+  <div class="fgrid" style="margin-top:12px"><div class="f"><label>Dato</label><input type="date" id="m_dato" value="${p?.opfolgning?.dato || isoAdd(7)}"></div>
+  <div class="f"><label>Hurtigvalg</label><div class="row" style="gap:4px">${[[7,'1 uge'],[14,'2 uger'],[30,'1 md'],[90,'3 mdr']].map(([n, l]) => `<button class="btn sm" data-a="quickdate" data-v="${isoAdd(n)}">${l}</button>`).join('')}</div></div>
+  <div class="f full"><label>Hvad skal der følges op på?</label><input type="text" id="m_note" value="${esc(p?.opfolgning?.note || '')}" placeholder="fx Spørg til vagter i januar"></div></div>
+  <div class="acts"><button class="btn" data-a="modal-close">Annullér</button><button class="btn pri" data-a="opf-ok" data-ids="${ids.join(',')}">Gem</button></div>`);
+}
+
+function kontaktModal(p, type){
+  modal(`<h3>Kontakt med ${esc(p.navn)}</h3><p class="small muted">Gemmes som note og registreres som seneste kontakt.</p>
+  <div class="f"><label>Note (valgfri)</label><textarea id="m_note" rows="3" placeholder="fx Ringet – kommer til næste aften"></textarea></div>
+  <div class="fgrid" style="margin-top:10px"><div class="f"><label>Ny opfølgning (valgfri)</label><input type="date" id="m_dato"></div><div class="f"><label>Om hvad</label><input type="text" id="m_onote"></div></div>
+  ${type === 'pause-slut' ? `<label class="row small" style="margin-top:10px"><input type="checkbox" id="m_reakt"> Genaktivér brobyggeren nu</label>` : ''}
+  <div class="acts"><button class="btn" data-a="modal-close">Annullér</button><button class="btn pri" data-a="kontakt-ok" data-id="${p.id}" data-t="${type}">Gem kontakt</button></div>`);
+}
+
+function personModal(status){
+  const c = cfg(), afds = me().rolle === 'admin' ? c.afdelinger : [me().afdeling];
+  const defAfd = afdScope() === 'alle' ? afds[0] : afdScope();
+  modal(`<h3>${status === 'venteliste' ? 'Tilføj til venteliste' : 'Ny brobygger'}</h3>
+  <div class="fgrid" style="margin-top:12px">
+    <div class="f full"><label>Navn *</label><input type="text" id="m_navn"></div>
+    <div class="f"><label>E-mail</label><input type="email" id="m_email"></div><div class="f"><label>Telefon</label><input type="tel" id="m_tlf"></div>
+    <div class="f full"><label>Adresse</label><input type="text" id="m_adr"></div>
+    <div class="f"><label>Uddannelse</label><input type="text" id="m_udd"></div><div class="f"><label>Semester</label><input type="text" id="m_sem"></div>
+    <div class="f"><label>Afdeling</label><select id="m_afd">${afds.map(a => opt(a, a, defAfd)).join('')}</select></div>
+    <div class="f"><label>Program</label><select id="m_prog">${c.programmer.map(p => opt(p.kode, p.kode + ' – ' + p.navn, 'BB')).join('')}</select></div>
+    ${status === 'venteliste' ? `<div class="f"><label>Venteliste-år</label><input type="number" id="m_aar" value="${TODAY.getFullYear() + 1}"></div>
+      <div class="f"><label>Kilde</label><select id="m_kilde">${['Kontaktformular','Infomøde på studiet','Mail','Anbefalet af brobygger','Andet'].map(x => opt(x, x, '')).join('')}</select></div>
+      <div class="f full"><label>Note</label><input type="text" id="m_note"></div>` : ''}
+  </div>
+  <div class="acts"><button class="btn" data-a="modal-close">Annullér</button><button class="btn pri" data-a="person-ok" data-v="${status}">Opret</button></div>`);
+}
+
+function convertModal(p){
+  const c = cfg();
+  modal(`<h3>Opret ${esc(p.navn)} som brobygger</h3>
+  <div class="fgrid" style="margin-top:12px">
+    <div class="f"><label>Starter</label><input type="text" id="m_start" value="${semLabel(p.venteliste?.aar > TODAY.getFullYear() ? 'F' + String(p.venteliste.aar).slice(2) : CUR_SEM)}"></div>
+    <div class="f"><label>Kontaktperson</label><select id="m_kp">${(c.raadgivere[p.afdeling] || []).map(r => opt(r, r, me().navn)).join('')}</select></div>
+  </div>
+  ${p.email ? `<label class="row small" style="margin-top:12px"><input type="checkbox" id="m_inv" checked> Invitér som gæstebruger og tilføj til “${esc(c.entra.gruppeNavn)}”</label>` : `<p class="small muted">Tilføj en e-mail for at kunne give portaladgang.</p>`}
+  <div class="acts"><button class="btn" data-a="modal-close">Annullér</button><button class="btn pri" data-a="convert-ok" data-id="${p.id}">Opret</button></div>`);
+}
+
+function eventModal(afd){
+  modal(`<h3>Ny aften – ${esc(afd)}</h3>
+  <div class="fgrid" style="margin-top:12px"><div class="f"><label>Dato</label><input type="date" id="m_dato" value="${isoAdd(14)}"></div>
+  <div class="f"><label>Titel</label><input type="text" id="m_titel" value="Brobyggeraften"></div></div>
+  <div class="acts"><button class="btn" data-a="modal-close">Annullér</button><button class="btn pri" data-a="event-ok" data-v="${esc(afd)}">Opret</button></div>`);
+}
+
+/* ---------- Mail til mange ---------- */
+const MAIL_BATCH = 50; // mailprogrammer afviser meget lange mailto-links, så store lister deles op
+function mailModal(list, label){
+  const med = list.filter(p => p.email), uden = list.filter(p => !p.email);
+  mailModal._em = [...new Set(med.map(p => p.email))];
+  modal(`<h3>Mail til ${mailModal._em.length} ${esc(label)}</h3>
+  ${uden.length ? `<div class="box y small" style="margin:8px 0">${uden.length} mangler e-mail: ${uden.slice(0, 8).map(p => esc(p.navn)).join(', ')}${uden.length > 8 ? ' …' : ''}</div>` : ''}
+  <div class="fgrid" style="margin-top:10px">
+    <div class="f full"><label>Emne (valgfrit)</label><input type="text" id="mailSubj" placeholder="fx Brobyggeraften 26. januar" data-c="mailupd"></div>
+    <div class="f full"><label class="row" style="color:var(--ink)"><input type="checkbox" id="mailBcc" checked data-c="mailupd"> Send som Bcc (modtagerne kan ikke se hinandens adresser)</label></div>
+  </div>
+  <div class="sec">Åbn i dit mailprogram</div>
+  <div id="mailLinks" class="row" style="gap:6px"></div>
+  <div class="sec">Eller kopiér adresserne <span style="text-transform:none;font-weight:400">(til fx Outlook)</span></div>
+  <textarea id="mailAdr" rows="4" readonly>${esc(mailModal._em.join('; '))}</textarea>
+  <div class="acts"><button class="btn" data-a="modal-close">Luk</button><button class="btn pri" data-a="mail-copy">Kopiér adresser</button></div>`, true);
+  mailModalLinks();
+}
+function mailModalLinks(){
+  const em = mailModal._em || [], subj = mv('mailSubj'), bcc = mv('mailBcc'), box = $('#mailLinks');
+  if (!box) return;
+  if (!em.length){ box.innerHTML = '<span class="muted small">Ingen e-mailadresser.</span>'; return; }
+  const parts = [];
+  for (let i = 0; i < em.length; i += MAIL_BATCH) parts.push(em.slice(i, i + MAIL_BATCH));
+  const href = adr => 'mailto:' + (bcc ? '?bcc=' + adr.map(encodeURIComponent).join(',') : adr.map(encodeURIComponent).join(',')) + (subj ? (bcc ? '&' : '?') + 'subject=' + encodeURIComponent(subj) : '');
+  box.innerHTML = parts.map((p, i) => `<a class="btn ${i === 0 ? 'pri' : ''}" href="${esc(href(p))}">✉ ${parts.length > 1 ? `Mail ${i + 1} af ${parts.length} (${i * MAIL_BATCH + 1}–${i * MAIL_BATCH + p.length})` : `Ny mail til alle ${p.length}`}</a>`).join('')
+    + (parts.length > 1 ? `<div class="small muted" style="width:100%">Listen er delt i grupper af ${MAIL_BATCH}, da mailprogrammer ikke kan åbne meget lange modtagerlister. Vil du sende én samlet mail, så kopiér adresserne nedenfor.</div>` : '');
+}
+
+/* ---------- Entra / Microsoft Graph via backend ---------- */
+const api = path => cfg().entra.apiUrl.replace(/\/$/, '') + path;
+async function apiInvite(p, besked, sendMail){
+  if (cfg().entra.demo){ await sleep(450 + Math.random() * 400); return {userId: fakeGuid(), state: 'PendingAcceptance'}; }
+  const r = await fetch(api('/brobyggere/invite'), {method: 'POST', credentials: 'include', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({email: p.email, displayName: p.navn, message: besked, sendInvitationMessage: sendMail, crmId: p.id})});
+  if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+  return r.json();
+}
+async function apiAddToGroup(p, userId){
+  if (cfg().entra.demo){ await sleep(350 + Math.random() * 300); return; }
+  // Rigtig backend tilføjer til gruppen i samme kald som invitationen – intet ekstra kald her.
+}
+async function apiRemove(p){
+  if (cfg().entra.demo){ await sleep(400); return; }
+  const r = await fetch(api('/brobyggere/access/' + encodeURIComponent(p.entra.userId)), {method: 'DELETE', credentials: 'include'});
+  if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+}
+async function apiStatus(p){
+  if (cfg().entra.demo){ await sleep(300); return {state: 'Accepted', member: true}; }
+  const r = await fetch(api('/brobyggere/access/' + encodeURIComponent(p.entra.userId)), {credentials: 'include'});
+  if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+  return r.json();
+}
+
+function inviteModal(ids){
+  const P = ids.map(getP).filter(Boolean);
+  const ok = P.filter(p => p.email && p.status !== 'stoppet'), bad = P.filter(p => !p.email);
+  const c = cfg().entra;
+  const sample = ok[0] || {email: 'navn@example.com', navn: 'Navn'};
+  modal(`<h3>Invitér til portalen</h3>
+  <p class="small muted" style="margin-top:2px">${ok.length} ${ok.length === 1 ? 'person' : 'personer'} oprettes som gæstebruger i <b>${esc(c.tenant)}</b> og tilføjes sikkerhedsgruppen <b>${esc(c.gruppeNavn)}</b>.${c.demo ? ' <span class="st y">Demotilstand – intet sendes</span>' : ''}</p>
+  ${bad.length ? `<div class="box y small">${bad.length} springes over (mangler e-mail): ${bad.map(p => esc(p.navn)).join(', ')}</div>` : ''}
+  <div id="invList" style="max-height:220px;overflow:auto;margin:10px 0">${ok.map(p => `<div class="step" id="inv_${p.id}"><span class="ic">○</span><b>${esc(p.navn)}</b><span class="muted small">${esc(p.email)}</span><span class="small grow" style="text-align:right" id="invs_${p.id}"></span></div>`).join('')}</div>
+  <div class="f"><label>Personlig besked i invitationsmailen</label><textarea id="m_besked" rows="3">${esc(c.besked)}</textarea></div>
+  <label class="row small" style="margin-top:8px"><input type="checkbox" id="m_sendmail" checked> Lad Microsoft sende invitationsmail</label>
+  <details style="margin-top:10px"><summary class="small" style="cursor:pointer">Vis teknisk (Microsoft Graph-kald i backend)</summary>
+<pre class="code">POST https://graph.microsoft.com/v1.0/invitations
+${esc(JSON.stringify({invitedUserEmailAddress: sample.email, invitedUserDisplayName: sample.navn, inviteRedirectUrl: c.redirectUrl, sendInvitationMessage: true, invitedUserMessageInfo: {customizedMessageBody: '…'}}, null, 2))}
+
+POST https://graph.microsoft.com/v1.0/groups/${esc(c.gruppeId || '{gruppe-id}')}/members/$ref
+{ "@odata.id": "https://graph.microsoft.com/v1.0/directoryObjects/{invitedUser.id}" }</pre></details>
+  <div class="acts"><button class="btn" data-a="modal-close" id="invCancel">Annullér</button><button class="btn pri" data-a="invite-run" data-ids="${ok.map(p => p.id).join(',')}" ${ok.length ? '' : 'disabled'}>Send ${ok.length} ${ok.length === 1 ? 'invitation' : 'invitationer'}</button></div>`, true);
+}
+
+async function runInvites(ids, btn){
+  const besked = mv('m_besked'), sendMail = mv('m_sendmail');
+  btn.disabled = true; btn.textContent = 'Sender…';
+  let okN = 0;
+  for (const id of ids){
+    const p = getP(id), row = $('#inv_' + id), st = $('#invs_' + id);
+    const set = (ic, txt) => { if (row) row.querySelector('.ic').innerHTML = ic; if (st) st.textContent = txt; };
+    try {
+      set('<span class="spin"></span>', 'Opretter gæsteinvitation…');
+      const res = await apiInvite(p, besked, sendMail);
+      set('<span class="spin"></span>', `Tilføjer til “${cfg().entra.gruppeNavn}”…`);
+      await apiAddToGroup(p, res.userId);
+      p.entra = {status: res.state === 'Accepted' ? 'aktiv' : 'inviteret', userId: res.userId, dato: TODAY_ISO};
+      addNote(p, `Inviteret til portalen (gæstebruger + gruppen “${cfg().entra.gruppeNavn}”)`);
+      set('<span style="color:var(--g)">✓</span>', 'Invitation sendt · tilføjet gruppe');
+      okN++;
+    } catch (e){
+      p.entra = {...(p.entra || {}), status: 'fejl', fejl: e.message, dato: TODAY_ISO};
+      set('<span style="color:var(--r)">✕</span>', 'Fejl: ' + e.message);
+    }
+    save();
+  }
+  btn.textContent = 'Færdig'; btn.dataset.a = 'modal-close'; btn.disabled = false;
+  const cancel = $('#invCancel'); if (cancel) cancel.remove();
+  toast(`${okN} af ${ids.length} inviteret`);
+  S.ui.sel.clear(); render(); renderDrawer();
+}
+
+async function removeAccess(ids){
+  let n = 0;
+  for (const id of ids){
+    const p = getP(id);
+    try { await apiRemove(p); p.entra = {...p.entra, status: 'fjernet', dato: TODAY_ISO}; if (!p.anonymiseret) addNote(p, `Fjernet fra “${cfg().entra.gruppeNavn}”`); n++; }
+    catch (e){ p.entra = {...p.entra, status: 'fejl', fejl: e.message}; }
+  }
+  save(); render(); renderDrawer();
+  toast(`Portaladgang fjernet for ${n} ${n === 1 ? 'person' : 'personer'}`);
+}
+
+/* ---------- Eksport / import ---------- */
+/* Eksport vises i en dialog med Kopiér + Download, så det også virker hvor downloads er blokeret */
+function download(name, content, type){
+  download._d = {name, content, type};
+  modal(`<h3>Eksport: ${esc(name)}</h3><p class="small muted">Kopiér og indsæt i Excel/Notesblok – eller download filen (virker ikke alle steder).</p>
+  <textarea id="expTxt" rows="12" readonly style="font:12px monospace">${esc(content.replace(/^﻿/, ''))}</textarea>
+  <div class="acts"><button class="btn" data-a="modal-close">Luk</button><button class="btn" data-a="exp-dl">Download</button><button class="btn pri" data-a="exp-copy">Kopiér</button></div>`, true);
+}
+function ask(msg, ok = 'OK', danger = false){
+  return new Promise(res => { ask._res = res;
+    modal(`<h3>Er du sikker?</h3><p style="white-space:pre-line">${esc(msg)}</p><div class="acts"><button class="btn" data-a="ask-no">Annullér</button><button class="btn ${danger ? 'red' : 'pri'}" data-a="ask-yes">${esc(ok)}</button></div>`); });
+}
+function toCSV(list){
+  const cols = [['Status', p => STATUS[p.status]?.[0]], ['Navn', p => p.navn], ['Afdeling', p => p.afdeling], ['Program', p => (p.programmer || []).join('/')], ['Pronomen', p => p.pronomen], ['Uddannelse', p => p.uddannelse], ['Semester', p => p.semester], ['Brobygger-nr.', p => p.nr], ['Telefon', p => p.tlf], ['E-mail', p => p.email], ['Adresse', p => p.adresse], ['Sprog', p => (p.sprog || []).join(', ')], ['Præferencer', p => p.praeferencer], ['Praktisk', p => p.praktisk], ['Startet', p => p.startSemester], ['Kontaktperson', p => p.kontaktperson], ['Antal brobygninger', p => p.antal], ...SUP_SEMS.map(k => ['Supervision ' + k, p => p.supervision?.[k]]), ['Pause til', p => p.pause?.til], ['Pause årsag', p => p.pause?.aarsag], ['Stoppet', p => p.stop?.dato], ['Stop-årsag', p => p.stop?.aarsag], ['Portal', p => PORTAL[p.entra?.status || 'ingen']], ['Opfølgning', p => p.opfolgning?.dato], ['Opfølgning note', p => p.opfolgning?.note], ['Seneste note', p => p.noter?.[0]?.tekst]];
+  const q = v => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  return '﻿' + [cols.map(c => c[0]).join(';'), ...list.map(p => cols.map(c => q(c[1](p))).join(';'))].join('\r\n');
+}
+
+async function loadXLSX(){
+  if (window.XLSX) return;
+  await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = res; s.onerror = () => rej(new Error('Kunne ikke hente Excel-læseren (kræver internet).')); document.head.appendChild(s); });
+}
+const normH = h => String(h ?? '').toLowerCase().replace(/[\s\-_.]/g, '');
+const PROG_RE = /VF-?STUD|SBB|SOB|TKB|FBB|BB|PH/gi;
+function parseProg(s){ const m = String(s || '').toUpperCase().match(PROG_RE) || []; return [...new Set(m.map(x => x.replace('VFSTUD', 'VF-STUD')))]; }
+function semFromText(s){
+  const m = String(s || '').toLowerCase().match(/(forår|fo[rå]*r|efterår|sommer|valgfag \w+)\D*'?(\d{2,4})/);
+  if (!m) return null;
+  let y = m[2].length === 2 ? '20' + m[2] : m[2];
+  return (m[1].startsWith('e') || m[1].startsWith('s') || m[1].startsWith('v') ? 'E' : 'F') + y.slice(2);
+}
+
+async function importExcel(file, afd, replace, log){
+  await loadXLSX();
+  const wb = XLSX.read(await file.arrayBuffer(), {cellStyles: true, cellDates: true});
+  const out = [], events = [], msgs = [];
+  const get = (row, i) => i == null || i < 0 ? '' : (row[i] == null ? '' : String(row[i]).trim());
+  const evByCol = {};
+
+  for (const name of wb.SheetNames){
+    const ln = name.toLowerCase();
+    const kind = ln.includes('stoppede') ? 'stoppet' : ln.includes('venteliste') ? 'venteliste' : ln.includes('alum') ? 'alumne' : ln.includes('brobygger') || ln.includes('vf-stud') || ln.includes('tværkult') ? 'aktiv' : null;
+    if (!kind){ msgs.push(`Fane “${name}” sprunget over (ukendt type).`); continue; }
+    const ws = wb.Sheets[name];
+    const rows = XLSX.utils.sheet_to_json(ws, {header: 1, defval: null, raw: false});
+    let hi = rows.findIndex(r => r && r.some(c => ['status','navn'].includes(normH(c))) && r.some(c => normH(c).startsWith('uddannelse')));
+    if (hi < 0){ msgs.push(`Fane “${name}”: fandt ingen overskriftsrække.`); continue; }
+    const H = rows[hi].map(normH);
+    const col = (...keys) => H.findIndex(h => keys.some(k => h.startsWith(k)));
+    const C = {status: col('status'), navn: col('navn'), prog: col('program'), pron: col('pronom'), udd: col('uddannelse'), sem: col('semester', 'studiestart'),
+      tlf: col('telefon'), email: col('email'), adresse: col('adresse'), praef: col('præferencer'), info: col('information'), sprog: H.findIndex(h => h.includes('sprog')),
+      start: H.findIndex(h => h.startsWith('startår') || h.startsWith('startår')), slut: H.findIndex(h => h.startsWith('slutår')),
+      antal: col('antalbrobygninger'), aarsag: col('stoppeårsag', 'stopårsag'), samtykke: col('samtykke'), gdpr: col('gdpr')};
+    const supCols = H.map((h, i) => h.startsWith('supervision') ? [i, h.replace('supervision', '').toUpperCase()] : null).filter(Boolean);
+    const exitCols = ['hvorforvalgte', 'hvadhardufået', 'hvordantror', 'hvorserdu', 'hvad/hvem'].map(k => H.findIndex(h => h.startsWith(k)));
+    // Datokolonner for fremmøde (fx "02-dec." eller en dato) mellem "Startår" og "Antal"
+    const attCols = [];
+    if (kind === 'aktiv' && C.start >= 0){
+      const raw = rows[hi];
+      for (let i = C.start + 1; i < (C.antal > 0 ? C.antal : raw.length); i++){
+        const v = raw[i]; if (!v) continue;
+        const iso = guessDate(v); if (iso) attCols.push([i, iso]);
+      }
+      for (const [i, iso] of attCols){
+        const key = afd + iso;
+        if (!evByCol[key]){ evByCol[key] = {id: uid(), afdeling: afd, dato: iso, titel: 'Brobyggeraften'}; events.push(evByCol[key]); }
+      }
+    }
+    // Venteliste: kolonne markeret "infoaften" i rækkerne over overskriften
+    let infoCol = -1;
+    for (let r = 0; r < hi; r++) (rows[r] || []).forEach((c, i) => { if (String(c || '').toLowerCase().includes('infoaften')) infoCol = i; });
+    const aar = (name.match(/20\d\d/) || [])[0];
+    let n = 0;
+    for (let r = hi + 1; r < rows.length; r++){
+      const row = rows[r] || [];
+      const progTxt = get(row, C.prog);
+      if (/venteliste/i.test(progTxt)) break; // fx "Venteliste for engelsktalende" sektion
+      const udd = get(row, C.udd), email = get(row, C.email), tlf = get(row, C.tlf), navnRaw = get(row, C.navn);
+      if (!progTxt && !udd && !email && !tlf && !(navnRaw && isNaN(navnRaw))) continue;
+      if (/^(i alt|optælling)/i.test(get(row, C.status))) continue;
+      const stTxt = get(row, C.status).toLowerCase();
+      const info = get(row, C.info);
+      const p = {
+        id: uid(), afdeling: afd, status: 'aktiv', navn: navnRaw && isNaN(navnRaw) ? navnRaw : `(uden navn) – ${name} række ${r + 1}`,
+        pronomen: normPron(get(row, C.pron)), email, tlf, adresse: get(row, C.adresse), uddannelse: udd, semester: get(row, C.sem),
+        programmer: parseProg(progTxt), programTekst: progTxt, sprog: C.sprog >= 0 && get(row, C.sprog) ? get(row, C.sprog).split(/[,/]| og /).map(s => s.trim()).filter(Boolean) : [],
+        praeferencer: get(row, C.praef), praktisk: '', fotosamtykke: !/ikke fotosamtykke/i.test(info),
+        startSemester: get(row, C.start), startK: semFromText(get(row, C.start)), kontaktperson: '',
+        antal: parseInt(get(row, C.antal)) || 0, supervision: {}, fremmoede: {}, noter: [],
+        opfolgning: null, pause: null, stop: null, venteliste: null, entra: {status: 'ingen'}, snooze: {},
+        sidstKontakt: null, oprettet: TODAY_ISO
+      };
+      if (info) p.noter.push({id: uid(), dato: TODAY_ISO, af: 'Import fra Excel', tekst: info});
+      for (const [i, k] of supCols){ const v = get(row, i); if (v) p.supervision[k] = v; }
+      if (kind === 'aktiv'){
+        p.status = stTxt.includes('pause') ? 'pause' : 'aktiv';
+        if (p.status === 'pause') p.pause = {fra: null, til: null, aarsag: (info.match(/pause[^.]*\./i) || [''])[0].slice(0, 120)};
+        const ws2 = ws;
+        for (const [i, iso] of attCols){
+          const cell = ws2[XLSX.utils.encode_cell({r, c: i})];
+          const rgb = (cell?.s?.fgColor?.rgb || '').toUpperCase().slice(-6);
+          const v = rgb === '00B050' ? 'deltog' : rgb === 'FFFF00' ? 'vagtplan' : (rgb === 'FF0000' || rgb === 'DE1F1F') ? 'ingen' : '';
+          if (v) p.fremmoede[evByCol[afd + iso].id] = v;
+        }
+      } else if (kind === 'stoppet' || kind === 'alumne'){
+        p.status = 'stoppet';
+        const samt = kind === 'alumne' || /^ja/i.test(get(row, C.samtykke));
+        p.stop = {dato: slutISO(get(row, C.slut)), aarsag: get(row, C.aarsag) || 'Ukendt', samtykke: samt, exit: exitCols.map(i => get(row, i)).some(Boolean) ? exitCols.map(i => get(row, i)) : null};
+        p.entra = {status: 'fjernet'};
+        if (/^ja/i.test(get(row, C.gdpr)) && !samt) anonymize(p);
+      } else if (kind === 'venteliste'){
+        p.status = 'venteliste';
+        const invit = infoCol >= 0 && get(row, infoCol);
+        p.venteliste = {aar: aar ? +aar : TODAY.getFullYear(), trin: invit ? 'inviteret' : info ? 'kontaktet' : 'ny', kilde: /kontaktformular/i.test(info) ? 'Kontaktformular' : 'Excel-import'};
+      }
+      out.push(p); n++;
+    }
+    msgs.push(`Fane “${name}”: ${n} rækker → ${kind === 'aktiv' ? 'aktive/pause' : kind}${attCols.length ? `, ${attCols.length} aftener med fremmøde` : ''}.`);
+  }
+  if (replace){
+    S.personer = S.personer.filter(p => p.afdeling !== afd);
+    S.events = S.events.filter(e => e.afdeling !== afd);
+  }
+  S.personer.push(...out); S.events.push(...events);
+  save();
+  log(`<div class="box g"><b>${out.length} personer importeret til ${esc(afd)}.</b><ul style="margin:6px 0 0;padding-left:18px">${msgs.map(m => `<li>${esc(m)}</li>`).join('')}</ul></div>`);
+}
+function normPron(s){ const t = s.toLowerCase(); return t.startsWith('hun') ? 'Hun/hende' : t.startsWith('han') ? 'Han/ham' : t.startsWith('de') ? 'De/dem' : s; }
+function guessDate(v){
+  if (v instanceof Date && !isNaN(v)) return isoOf(v);
+  const M = {jan:0,feb:1,mar:2,apr:3,maj:4,jun:5,jul:6,aug:7,sep:8,okt:9,nov:10,dec:11};
+  let m = String(v).toLowerCase().match(/^(\d{1,2})[-. /]([a-zæøå]{3})/);
+  if (m && M[m[2]] != null){
+    let d = new Date(TODAY.getFullYear(), M[m[2]], +m[1]);
+    if (d > addDays(TODAY, 60)) d = new Date(TODAY.getFullYear() - 1, M[m[2]], +m[1]);
+    return isoOf(d);
+  }
+  m = String(v).match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$/);
+  if (m){ const y = m[3].length === 2 ? 2000 + +m[3] : +m[3]; const a = +m[1], b = +m[2];
+    // SheetJS formaterer ofte som m/d/yy
+    const d = a > 12 ? new Date(y, b - 1, a) : new Date(y, a - 1, b); return isoOf(d); }
+  return null;
+}
+function slutISO(s){
+  const k = semFromText(s); if (!k) return null;
+  const y = 2000 + +k.slice(1); return k[0] === 'F' ? `${y}-06-30` : `${y}-12-31`;
+}
+
+/* ---------- Handlinger ---------- */
+const A = {
+  view: el => { S.ui.view = el.dataset.v; S.ui.sel.clear(); render(); window.scrollTo(0, 0); },
+  'pick-afd': el => { S.ui.afd = el.dataset.v; render(); },
+  'goto-list': el => { S.ui.view = 'brobyggere'; S.ui.statusTab = el.dataset.v; render(); },
+  open: (el, e) => { if (e.target.closest('a,input,button:not([data-a=open])')) return; openDrawer(el.dataset.id); },
+  'close-drawer': () => closeDrawer(),
+  dtab: el => { S.ui.dTab = el.dataset.v; renderDrawer(); },
+  stab: el => { S.ui.statusTab = el.dataset.v; S.ui.sel.clear(); render(); },
+  atab: el => { S.ui.aftenTab = el.dataset.v; render(); },
+  sotab: el => { S.ui.stopTab = el.dataset.v; render(); },
+  'husk-type': el => { S.ui.huskType = el.dataset.v; render(); },
+  sel: (el, e) => { e.stopPropagation(); const id = el.dataset.id; el.checked ? S.ui.sel.add(id) : S.ui.sel.delete(id); render(); },
+  'sel-all': el => { const L = filteredList(); if (el.checked) L.forEach(p => S.ui.sel.add(p.id)); else S.ui.sel.clear(); render(); },
+  'sel-none': () => { S.ui.sel.clear(); render(); },
+  'bulk-mail': () => mailModal([...S.ui.sel].map(getP).filter(Boolean), 'valgte brobyggere'),
+  'mail-list': () => mailModal(filteredList(), {aktiv: 'aktive brobyggere', pause: 'brobyggere på pause', alle: 'aktive + brobyggere på pause'}[S.ui.statusTab] + (afdScope() === 'alle' ? '' : ' i ' + afdScope())),
+  'alum-mail': () => mailModal(scoped().filter(p => p.status === 'stoppet' && p.stop?.samtykke), 'alumner'),
+  'mail-copy': async () => { const t = $('#mailAdr'); try { await navigator.clipboard.writeText(t.value); } catch { t.select(); document.execCommand('copy'); } toast('Adresser kopieret'); },
+  'bulk-invite': () => inviteModal([...S.ui.sel]),
+  'bulk-opf': () => opfModal([...S.ui.sel]),
+  invite: el => inviteModal([el.dataset.id]),
+  'invite-run': el => runInvites(el.dataset.ids.split(',').filter(Boolean), el),
+  'remove-access': async el => { const p = getP(el.dataset.id); if (await ask(`Fjern ${p.navn} fra “${cfg().entra.gruppeNavn}”?\nPersonen mister adgang til portalen.`, 'Fjern adgang', true)) removeAccess([p.id]); },
+  'remove-access-all': async () => { const ids = scoped().filter(p => p.status === 'stoppet' && ['aktiv','inviteret'].includes(p.entra?.status)).map(p => p.id); if (await ask(`Fjern portaladgang for ${ids.length} stoppede brobyggere?`, 'Fjern adgang', true)) removeAccess(ids); },
+  'ask-yes': () => { closeModal(); const r = ask._res; ask._res = null; r && r(true); },
+  'ask-no': () => { closeModal(); const r = ask._res; ask._res = null; r && r(false); },
+  'exp-copy': async () => { const t = $('#expTxt'); try { await navigator.clipboard.writeText(t.value); toast('Kopieret'); } catch { t.select(); document.execCommand('copy'); toast('Kopieret'); } },
+  'exp-dl': () => { const {name, content, type} = download._d; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); },
+  'check-status': async el => { const p = getP(el.dataset.id); try { const r = await apiStatus(p); if (r.state === 'Accepted') { p.entra.status = 'aktiv'; save(); toast('Invitationen er accepteret'); } else toast('Afventer stadig accept'); } catch (e){ toast('Fejl: ' + e.message); } render(); renderDrawer(); },
+  pause: el => pauseModal(getP(el.dataset.id)),
+  'pause-ok': el => { const p = getP(el.dataset.id); p.status = 'pause'; p.pause = {fra: mv('m_fra'), til: mv('m_til'), aarsag: mv('m_aarsag')}; addNote(p, `Sat på pause${p.pause.aarsag ? ': ' + p.pause.aarsag : ''}${p.pause.til ? ' (forventet retur ' + fmt(p.pause.til) + ')' : ''}`); p.sidstKontakt = TODAY_ISO; save(); closeModal(); render(); renderDrawer(); toast('Sat på pause'); },
+  reactivate: el => { const p = getP(el.dataset.id); const was = p.status; p.status = 'aktiv'; p.pause = null; if (was === 'stoppet') p.stop = null; addNote(p, was === 'pause' ? 'Genaktiveret efter pause' : 'Genaktiveret som brobygger'); p.sidstKontakt = TODAY_ISO; save(); render(); renderDrawer(); toast('Genaktiveret');
+    if (['ingen','fjernet'].includes(p.entra?.status) && p.email) ask('Skal brobyggeren også have portaladgang igen?', 'Ja, invitér').then(y => { if (y) inviteModal([p.id]); }); },
+  stop: el => stopModal(getP(el.dataset.id)),
+  'stop-ok': el => {
+    const p = getP(el.dataset.id), fjern = mv('m_fjern'), skip = mv('m_skip');
+    p.status = 'stoppet'; p.pause = null; p.opfolgning = null;
+    p.stop = {dato: mv('m_dato'), aarsag: mv('m_aarsag'), samtykke: skip ? false : null, exit: null};
+    addNote(p, `Stoppet som brobygger: ${p.stop.aarsag}`);
+    const uid0 = p.entra?.userId;
+    if (skip){ p.stop.samtykke = false; scheduleAnon(p, 'stoppet uden offboarding'); }
+    else { p.offboarding = {start: TODAY_ISO, status: 'igang', done: {}}; S.ui.dTab = 'offboarding'; }
+    save(); closeModal(); render(); renderDrawer(); toast(skip ? `Stoppet – anonymiseres ${fmt(p.anonPlan.dato)}` : 'Stoppet – offboarding startet');
+    if (fjern && uid0) removeAccess([p.id]);
+  },
+  'ob-open': (el, e) => { if (e.target.closest('a,input')) return; S.ui.dTab = 'offboarding'; openDrawer(el.dataset.id); },
+  'ob-toggle': el => { const p = getP(el.dataset.id), s = el.dataset.s; p.offboarding.done = p.offboarding.done || {}; if (p.offboarding.done[s]) delete p.offboarding.done[s]; else p.offboarding.done[s] = TODAY_ISO; save(); render(); renderDrawer(); },
+  'ob-tpl': el => tplModal(getP(el.dataset.id), el.dataset.tpl, el.dataset.s),
+  'tpl-copy': async () => { const t = (S.ui.tpl && tplById(S.ui.tpl.tplId)?.type === 'mail' ? mv('tplSubj') + '\n\n' : '') + mv('tplBody'); try { await navigator.clipboard.writeText(t); } catch { $('#tplBody').select(); document.execCommand('copy'); } toast('Tekst kopieret'); },
+  'tpl-print': () => { try { window.print(); } catch { toast('Udskrift er blokeret her – åbn filen direkte i browseren'); } },
+  'tpl-done': () => { const {pid, tplId, stepId} = S.ui.tpl, p = getP(pid); p.offboarding.done[stepId] = TODAY_ISO; addNote(p, `${tplById(tplId).navn} sendt`); save(); closeModal(); render(); renderDrawer(); toast('Markeret som sendt'); },
+  'ob-exit': el => exitModal(getP(el.dataset.id)),
+  'ob-exit-ok': el => { const p = getP(el.dataset.id), ex = cfg().exitSpm.map((_, i) => mv('m_exit' + i)); p.stop.exit = ex.some(Boolean) ? ex : null; p.offboarding.done.exit = TODAY_ISO; save(); closeModal(); render(); renderDrawer(); toast('Gemt'); },
+  'ob-alumne': el => { const p = getP(el.dataset.id); p.stop.samtykke = el.dataset.v === 'ja'; addNote(p, p.stop.samtykke ? 'Tilmeldt alumnenetværket' : 'Ikke tilmeldt alumnenetværket'); save(); render(); renderDrawer(); },
+  'ob-finish': async el => {
+    const p = getP(el.dataset.id), [n, m] = obProgress(p), keep = p.stop.samtykke === true;
+    const msg = (n < m ? `${m - n} ${m - n === 1 ? 'punkt er' : 'punkter er'} ikke markeret som udført.\n\n` : '') + (keep ? 'Personen er tilmeldt alumnenetværket og beholdes med kontaktoplysninger.' : `Personen er ikke tilmeldt alumnenetværket.\n${anonTxt(p)}`);
+    if (!await ask(msg, keep ? 'Afslut' : 'Afslut og anonymisér', !keep)) return;
+    p.offboarding.status = 'afsluttet'; p.offboarding.slut = TODAY_ISO;
+    if (!keep){ p.stop.samtykke = false; addNote(p, 'Offboarding afsluttet'); scheduleAnon(p, 'offboarding afsluttet'); } else addNote(p, 'Offboarding afsluttet');
+    save(); render(); renderDrawer(); toast(keep ? 'Offboarding afsluttet' : `Afsluttet – anonymiseres ${fmt(p.anonPlan.dato)}`);
+  },
+  'ob-add-step': () => { cfg().offboarding.trin.push({id: 'c' + uid(), type: 'check', kilde: 'egen', titel: 'Nyt punkt', besk: ''}); save(); render(); },
+  'ob-del-step': async el => { const i = +el.dataset.i; if (!await ask(`Fjern punktet “${cfg().offboarding.trin[i].titel}” fra tjeklisten?`, 'Fjern', true)) return; cfg().offboarding.trin.splice(i, 1); save(); render(); },
+  'ob-move': el => { const T = cfg().offboarding.trin, i = +el.dataset.i, j = i + +el.dataset.d; if (j < 0 || j >= T.length) return; [T[i], T[j]] = [T[j], T[i]]; save(); render(); },
+  'tpl-add': el => { const typ = el.dataset.v; cfg().skabeloner.push(typ === 'mail' ? {id: 't' + uid(), type: 'mail', navn: 'Ny mailskabelon', emne: '', tekst: 'Kære {fornavn}\n\n'} : {id: 't' + uid(), type: 'dok', layout: 'bevis', navn: 'Nyt dokument', titel: 'Titel', tekst: ''}); save(); render(); },
+  'tpl-del': async el => { const i = +el.dataset.i, t = cfg().skabeloner[i]; if (!await ask(`Slet skabelonen “${t.navn}”?`, 'Slet', true)) return; cfg().skabeloner.splice(i, 1); save(); render(); },
+  'tpl-preview': el => { const p = scoped().find(x => x.status === 'aktiv') || S.personer[0]; tplModal(p, el.dataset.tpl, ''); },
+  'hs-pick': el => setHovedsaede(el.dataset.v, true),
+  opf: el => opfModal([el.dataset.id]),
+  quickdate: el => { $('#m_dato').value = el.dataset.v; },
+  'opf-ok': el => { const ids = el.dataset.ids.split(','); const dato = mv('m_dato'), note = mv('m_note'); for (const id of ids){ const p = getP(id); p.opfolgning = dato ? {dato, note} : null; } save(); closeModal(); S.ui.sel.clear(); render(); renderDrawer(); toast('Opfølgning gemt'); },
+  anon: async el => { const p = getP(el.dataset.id); if (!await ask(`Udmeld ${p.navn} af alumnenetværket og anonymisér?\n${anonTxt(p)}`, 'Planlæg anonymisering', true)) return; p.stop.samtykke = false; scheduleAnon(p, 'udmeldt af alumnenetværket'); save(); render(); renderDrawer(); toast(`Anonymiseres ${fmt(p.anonPlan.dato)}`); },
+  'anon-undo': el => { const p = getP(el.dataset.id); delete p.anonPlan; if (p.stop) p.stop.samtykke = null; if (p.status === 'stoppet'){ p.offboarding = {...(p.offboarding || {start: TODAY_ISO, done: {}}), status: 'igang'}; S.ui.dTab = 'offboarding'; } addNote(p, 'Planlagt anonymisering fortrudt – offboarding genåbnet'); save(); render(); renderDrawer(); toast('Anonymisering fortrudt – husk at afklare samtykke'); },
+  'anon-now': async el => { const p = getP(el.dataset.id); if (!await ask(`Anonymisér ${p.navn} nu i stedet for ${fmt(p.anonPlan.dato)}?\nNavn, adresse, e-mail, telefon og noter slettes permanent. Kun brobygger-nr. ${p.nr} bevares.`, 'Anonymisér nu', true)) return; delete p.anonPlan; anonymize(p); save(); render(); renderDrawer(); toast('Anonymiseret'); },
+  'opf-clear': el => { const p = getP(el.dataset.id); p.opfolgning = null; save(); render(); renderDrawer(); },
+  'husk-done': el => kontaktModal(getP(el.dataset.id), el.dataset.t),
+  'kontakt-ok': el => {
+    const p = getP(el.dataset.id), type = el.dataset.t, note = mv('m_note'), d = mv('m_dato'), on = mv('m_onote');
+    p.sidstKontakt = TODAY_ISO;
+    addNote(p, 'Kontaktet' + (note ? ': ' + note : ''));
+    if (type === 'opf') p.opfolgning = null;
+    if (d) p.opfolgning = {dato: d, note: on};
+    if (mv('m_reakt')){ p.status = 'aktiv'; p.pause = null; addNote(p, 'Genaktiveret efter pause'); }
+    save(); closeModal(); render(); renderDrawer(); toast('Kontakt registreret');
+  },
+  'husk-snooze': el => { const p = getP(el.dataset.id), t = el.dataset.t; if (t === 'opf' && p.opfolgning) p.opfolgning.dato = isoAdd(7); else { p.snooze = p.snooze || {}; p.snooze[t] = isoAdd(t === 'portal-mangler' ? 30 : 7); } save(); render(); toast('Udsat'); },
+  'add-note': el => { const p = getP(el.dataset.id), t = mv('noteTxt'); if (!t) return; addNote(p, t); if (mv('noteKontakt')) p.sidstKontakt = TODAY_ISO; save(); renderDrawer(); render(); },
+  'toggle-prog': el => { const p = getP(el.dataset.id), k = el.dataset.v; p.programmer = p.programmer || []; p.programmer = p.programmer.includes(k) ? p.programmer.filter(x => x !== k) : [...p.programmer, k]; save(); renderDrawer(); render(); },
+  cyc: el => { const p = getP(el.dataset.id), ev = el.dataset.ev; p.fremmoede = p.fremmoede || {}; const v = ATT_CYCLE[p.fremmoede[ev] || '']; if (v) p.fremmoede[ev] = v; else delete p.fremmoede[ev]; save(); render(); renderDrawer(); },
+  'antal-plus': el => { const p = getP(el.dataset.id); p.antal = (p.antal || 0) + 1; save(); renderDrawer(); render(); },
+  'new-event': el => eventModal(el.dataset.v),
+  'event-ok': el => { const d = mv('m_dato'); if (!d) return; S.events.push({id: uid(), afdeling: el.dataset.v, dato: d, titel: mv('m_titel') || 'Brobyggeraften'}); save(); closeModal(); render(); toast('Aften oprettet'); },
+  'new-person': el => personModal(el.dataset.v),
+  'person-ok': el => {
+    const navn = mv('m_navn'); if (!navn){ $('#m_navn').focus(); return; }
+    const st = el.dataset.v, afd = mv('m_afd');
+    const p = {id: uid(), afdeling: afd, status: st, navn, pronomen: '', email: mv('m_email'), tlf: mv('m_tlf'), adresse: mv('m_adr'), uddannelse: mv('m_udd'), semester: mv('m_sem'),
+      programmer: [mv('m_prog')], sprog: [], praeferencer: '', praktisk: '', fotosamtykke: true, startSemester: st === 'aktiv' ? semLabel(CUR_SEM) : '', startK: st === 'aktiv' ? CUR_SEM : null,
+      kontaktperson: me().rolle === 'raadgiver' ? me().navn : (cfg().raadgivere[afd] || [])[0] || '', antal: 0, supervision: {}, fremmoede: {}, noter: [],
+      opfolgning: null, pause: null, stop: null, venteliste: st === 'venteliste' ? {aar: +mv('m_aar'), trin: 'ny', kilde: mv('m_kilde')} : null,
+      entra: {status: 'ingen'}, snooze: {}, sidstKontakt: TODAY_ISO, oprettet: TODAY_ISO};
+    if (st === 'venteliste' && mv('m_note')) addNote(p, mv('m_note'));
+    S.personer.push(p); save(); closeModal(); render(); openDrawer(p.id); toast('Oprettet');
+  },
+  'vl-move': el => { const p = getP(el.dataset.id); p.venteliste.trin = el.dataset.v; addNote(p, 'Venteliste: ' + VL_TRIN.find(t => t[0] === el.dataset.v)[1]); p.sidstKontakt = TODAY_ISO; save(); render(); renderDrawer(); },
+  convert: el => convertModal(getP(el.dataset.id)),
+  'convert-ok': el => {
+    const p = getP(el.dataset.id), inv = mv('m_inv');
+    p.status = 'aktiv'; p.startSemester = mv('m_start'); p.startK = semFromText(p.startSemester) || CUR_SEM; p.kontaktperson = mv('m_kp'); p.venteliste = null; p.oprettet = TODAY_ISO;
+    addNote(p, 'Oprettet som brobygger fra ventelisten'); save(); closeModal(); render(); openDrawer(p.id);
+    if (inv) inviteModal([p.id]); else toast('Oprettet som brobygger');
+  },
+  delete: async el => { const p = getP(el.dataset.id); if (!await ask(`Slet ${p.navn} permanent fra ventelisten?`, 'Slet', true)) return; S.personer = S.personer.filter(x => x.id !== p.id); save(); closeDrawer(); render(); },
+  'export-csv': () => download(`brobyggere-${afdScope()}-${TODAY_ISO}.csv`, toCSV(filteredList()), 'text/csv;charset=utf-8'),
+  'export-csv-all': () => download(`brobyggere-alle-${TODAY_ISO}.csv`, toCSV(scoped()), 'text/csv;charset=utf-8'),
+  'export-json': () => { const {ui, ...rest} = S; download(`brobygger-crm-backup-${TODAY_ISO}.json`, JSON.stringify(rest, null, 1), 'application/json'); },
+  reset: async () => { if (await ask('Nulstil til fiktive demodata? Alt du har ændret eller importeret slettes fra denne browser.', 'Nulstil', true)){ try { localStorage.removeItem(LS_KEY); } catch {} load(); render(); closeDrawer(); toast('Demodata nulstillet'); } },
+  'add-prog': () => { cfg().programmer.push({kode: 'NYT', navn: 'Nyt program'}); save(); render(); },
+  import: async () => {
+    const f = $('#impFile').files[0], log = h => { $('#impLog').innerHTML = h; };
+    if (!f){ log('<span style="color:var(--r)">Vælg en Excel-fil først.</span>'); return; }
+    const afd = $('#impAfd').value, rep = $('#impReplace').checked;
+    if (rep && !await ask(`Erstat alle nuværende data for ${afd} med indholdet af filen?`, 'Erstat', true)) return;
+    log('<span class="spin"></span> Læser fil…');
+    try { let res = ''; await importExcel(f, afd, rep, h => { res = h; }); render(); log(res); }
+    catch (e){ log(`<span style="color:var(--r)">Fejl: ${esc(e.message)}</span>`); }
+  },
+  'modal-close': () => closeModal(),
+  'modal-bg': (el, e) => { if (e.target === el) closeModal(); }
+};
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]');
+  if (!el) return;
+  const fn = A[el.dataset.a];
+  if (fn){ if (el.tagName === 'BUTTON' || el.tagName === 'A' && !el.href) e.preventDefault(); fn(el, e); }
+});
+
+/* Filtre/valg i topbar og værktøjslinjer */
+let qTimer;
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.c === 'mailupd'){ mailModalLinks(); return; }
+  if (el.dataset.c === 'tplupd'){ tplUpdate(); return; }
+  if (el.dataset.c === 'q'){ clearTimeout(qTimer); qTimer = setTimeout(() => { S.ui.q = el.value; S.ui.sel.clear(); render(); }, 160); }
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  const c = el.dataset.c;
+  if (c){
+    if (c === 'mailupd'){ mailModalLinks(); return; }
+    if (c === 'tplupd'){ tplUpdate(); return; }
+    if (c === 'hs'){ setHovedsaede(el.value); return; }
+    if (c === 'user'){ S.userId = el.value; S.ui.raad = ''; S.ui.sel.clear(); save(); closeDrawer(); }
+    else if (c === 'restore'){ const f = el.files[0]; if (f) f.text().then(t => { try { const d = JSON.parse(t); if (!d.personer) throw new Error('Ugyldig fil'); S = {...d, ui: S.ui}; save(); render(); toast('Backup gendannet'); } catch (err){ toast('Fejl: ' + err.message); } }); return; }
+    else if (c !== 'q'){ S.ui[c] = el.value; if (c === 'afd') S.ui.raad = ''; S.ui.sel.clear(); }
+    render(); return;
+  }
+  // Felter i profil-skuffen
+  if (el.dataset.f){
+    const p = getP(S.ui.open); if (!p) return;
+    let v = el.type === 'checkbox' ? el.checked : el.value;
+    if (el.dataset.type === 'list') v = v.split(',').map(s => s.trim()).filter(Boolean);
+    if (el.type === 'number') v = +v || 0;
+    setPath(p, el.dataset.f, v);
+    if (el.dataset.f === 'startSemester') p.startK = semFromText(v);
+    if (el.dataset.f === 'afdeling') p.kontaktperson = '';
+    save(); render(); if (['afdeling','pause.til','stop.aarsag','venteliste.trin','kontaktperson','navn'].includes(el.dataset.f)) renderDrawer();
+    toast('Gemt'); return;
+  }
+  // Supervision i tabel
+  if (el.dataset.pf){ const p = getP(el.dataset.id); setPath(p, el.dataset.pf, el.value.trim()); save(); toast('Gemt'); return; }
+  // Indstillinger
+  if (el.dataset.cfg){
+    const k = el.dataset.cfg, v = el.type === 'checkbox' ? el.checked : el.value.trim();
+    if (k.startsWith('afd.')){ const i = +k.slice(4), old = cfg().afdelinger[i]; if (!v || v === old) return;
+      cfg().afdelinger[i] = v; cfg().raadgivere[v] = cfg().raadgivere[old] || []; delete cfg().raadgivere[old];
+      S.personer.forEach(p => { if (p.afdeling === old) p.afdeling = v; }); S.events.forEach(ev => { if (ev.afdeling === old) ev.afdeling = v; }); }
+    else if (k.startsWith('raad.')) cfg().raadgivere[k.slice(5)] = v.split(',').map(s => s.trim()).filter(Boolean);
+    else setPath(cfg(), k, v);
+    save(); render(); toast('Indstilling gemt');
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ if ($('#modal').innerHTML) closeModal(); else closeDrawer(); } });
+
+function setPath(o, path, v){
+  const ks = path.split('.'); let t = o;
+  for (let i = 0; i < ks.length - 1; i++){ if (t[ks[i]] == null || typeof t[ks[i]] !== 'object') t[ks[i]] = {}; t = t[ks[i]]; }
+  t[ks[ks.length - 1]] = v;
+}
+
+function setHovedsaede(v, fromWelcome){
+  S.hovedsaede = v; S.hsValgt = true; S.ui.afd = 'alle'; S.ui.raad = ''; S.ui.sel.clear();
+  if (v === 'alle') S.userId = 'admin';
+  else if (me().afdeling !== v) S.userId = users().find(u => u.afdeling === v)?.id || 'admin';
+  save(); if (fromWelcome) closeModal(); closeDrawer(); render(); toast(v === 'alle' ? 'Viser alle hovedsæder' : 'Viser kun ' + v);
+}
+function welcome(){
+  modal(`<h3>Vælg dit hovedsæde</h3><p class="small muted">Du ser kun brobyggere fra dit eget hovedsæde. Du kan altid skifte under Indstillinger → Min profil.</p>
+  <div class="hsgrid">${cfg().afdelinger.map(a => `<button class="btn" data-a="hs-pick" data-v="${esc(a)}">${esc(a)}</button>`).join('')}</div>
+  <div style="margin-top:12px"><button class="btn sm ghost" data-a="hs-pick" data-v="alle">Landskontor – se alle hovedsæder</button></div>`);
+}
+
+load();
+if (!S.hovedsaede) S.hovedsaede = 'alle';
+render();
+if (!S.hsValgt) welcome();
+</script>
+</body>
+</html>
