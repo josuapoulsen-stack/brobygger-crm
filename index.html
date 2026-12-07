@@ -133,6 +133,12 @@ td.num,th.num{text-align:right}
 a.btn{text-decoration:none;color:inherit;display:inline-block}
 a.btn.pri{color:#fff}
 .sec{margin:20px 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.pframe{border:1px solid #D9D3F2;border-radius:16px;overflow:hidden;background:#fff;margin-bottom:16px}
+.phead{background:#4A3F98;color:#fff;padding:14px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.phead b{font-size:16px}.phead .grow{flex:1}.phead small{opacity:.85}
+.pbody{padding:16px;background:#F7F6FC}.pbody .card{background:#fff}
+.src{display:inline-block;font-size:11.5px;font-weight:600;border-radius:6px;padding:1px 8px;background:#ECE9FA;color:#4A3F98;vertical-align:middle;margin-left:6px}
+.pbl{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
 .box{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#FAFBF9}
 .box.y{background:var(--y-50);border-color:#F0DDB0}.box.r{background:var(--r-50);border-color:#F2CBC3}.box.g{background:var(--g-50);border-color:#C3E5D0}
 .note{border-left:3px solid var(--pri);padding:8px 12px;margin:8px 0;background:#FAFBF9;border-radius:0 10px 10px 0}
@@ -662,6 +668,35 @@ function addBeskDemo(){
   }
 }
 
+/* ---------- Simuleret BB-portal (SharePoint-liste "Brobygninger") ----------
+   I den rigtige løsning ligger listen på BB-portalens SharePoint-site. Brobyggeren registrerer selv
+   (gæster ser kun egne rækker). CRM'et læser listen direkte med rådgiverens egne rettigheder –
+   der kopieres ikke noget. Kolonner: Bruger (gæstekonto), Dato, Hovedsæde. */
+function addPortalDemo(){
+  const r = () => Math.random();
+  S.portal = S.portal || {brobygninger: []};
+  for (const p of S.personer){
+    if (p.anonymiseret || !['aktiv','pause'].includes(p.status) || !(p.antal > 0) || !p.sidsteBrobygning) { continue; }
+    const nyligt = daysUntil(p.sidsteBrobygning) >= -365;
+    const n = nyligt ? Math.min(p.antal, 1 + Math.floor(r() * 6)) : 1;
+    S.portal.brobygninger.push({id: uid(), pid: p.id, dato: p.sidsteBrobygning, afdeling: p.afdeling});
+    for (let i = 1; i < n; i++) S.portal.brobygninger.push({id: uid(), pid: p.id, dato: isoOf(addDays(parseISO(p.sidsteBrobygning), -(14 + Math.floor(r() * 300)))), afdeling: p.afdeling});
+    p.antalHist = p.antal - n;
+  }
+}
+const portalRows = p => (S.portal?.brobygninger || []).filter(x => x.pid === p.id).sort((a, b) => b.dato.localeCompare(a.dato));
+/* CRM'ets felter "antal" og "seneste brobygning" afledes af portalens liste */
+function syncPortal(){
+  const by = {};
+  for (const x of S.portal?.brobygninger || []) (by[x.pid] = by[x.pid] || []).push(x.dato);
+  for (const p of S.personer){
+    const L = by[p.id];
+    if (!L && p.antalHist === undefined) continue;
+    p.antal = (+p.antalHist || 0) + (L ? L.length : 0);
+    if (L) p.sidsteBrobygning = L.reduce((m, d) => d > m ? d : m, '');
+  }
+}
+
 /* ---------- State ---------- */
 let S;
 function load(){
@@ -675,14 +710,17 @@ function load(){
   if (!S.cfg.v4inakt){ addInactivityDemo(); S.cfg.v4inakt = 1; }
   if (!S.cfg.v5besk){ addBeskDemo(); S.cfg.v5besk = 1; }
   if (!S.cfg.v6nyhed){ for (const p of S.personer) if (!p.anonymiseret && p.email && p.nyhedsmail === undefined && Math.random() < (p.status === 'stoppet' ? .3 : .55)) p.nyhedsmail = {dato: p.oprettet || TODAY_ISO, kilde: 'Excel-import'}; S.cfg.v6nyhed = 1; }
+  if (!S.cfg.v8portal){ addPortalDemo(); S.cfg.v8portal = 1; }
+  syncPortal();
   if (!S.cfg.v7optin){ for (const p of S.personer) if (p.status === 'venteliste' && p.email && !p.nyhedsmail && Math.random() < .3){ const d = isoAdd(-Math.floor(Math.random() * 20)); p.nyhedsmail = {status: 'afventer', dato: d, sendt: d, kilde: 'Kontaktformular'}; } S.cfg.v7optin = 1; }
   runDueAnon();
   runNyhedExpiry();
   S.ui = {view: 'overblik', afd: 'alle', statusTab: 'aktiv', q: '', prog: '', raad: '', portal: '', sort: 'navn', sel: new Set(), tpl: null,
-          open: null, dTab: 'info', huskType: '', aftenAfd: null, aftenTab: 'aftener', event: null, evFilter: 'alle', vlAar: 'alle', stopTab: 'offboarding'};
+          open: null, dTab: 'info', huskType: '', aftenAfd: null, aftenTab: 'aftener', event: null, evFilter: 'alle', vlAar: 'alle', stopTab: 'offboarding', portalAs: null};
 }
 function save(){
   ensureNumbers();
+  syncPortal();
   const {ui, ...rest} = S;
   try { localStorage.setItem(LS_KEY, JSON.stringify(rest)); } catch (e){ toast('Kunne ikke gemme: ' + e.message); }
 }
@@ -798,7 +836,7 @@ function toast(msg){
 }
 
 /* ---------- Render: ramme ---------- */
-const VIEWS = [['overblik','Overblik'],['huskeliste','Huskeliste'],['brobyggere','Brobyggere'],['aftener','Aftener & supervision'],['venteliste','Venteliste'],['tilmelding','Ny brobygger'],['stoppede','Stoppede & alumner'],['indstillinger','Indstillinger']];
+const VIEWS = [['overblik','Overblik'],['huskeliste','Huskeliste'],['brobyggere','Brobyggere'],['aftener','Aftener & supervision'],['venteliste','Venteliste'],['tilmelding','Ny brobygger'],['portal','BB-portal (demo)'],['stoppede','Stoppede & alumner'],['indstillinger','Indstillinger']];
 
 const greet = () => { const h = new Date().getHours(); return h < 10 ? 'Godmorgen' : h < 17 ? 'Goddag' : 'Godaften'; };
 function render(){
@@ -1104,7 +1142,7 @@ function vEvent(e){
     <div class="card"><h2>🍽 Kost og allergener <span class="muted small">blandt dem der kommer</span></h2>
       ${kostRows.length ? kostRows.map(([k, v]) => `<div class="kostrow"><span><b>${esc(k)}</b><div class="small muted">${v.ja.map(esc).join(', ')}${v.maaske.length ? `${v.ja.length ? ', ' : ''}<i>${v.maaske.map(esc).join(', ')} (måske)</i>` : ''}</div></span><span style="white-space:nowrap"><b>${v.ja.length}</b>${v.maaske.length ? ` <span class="muted">+${v.maaske.length} måske</span>` : ''}</span></div>`).join('') : '<div class="muted small">Ingen kostbehov registreret blandt tilmeldte.</div>'}
       ${andet.length ? `<div class="sec">Andet</div>${andet.map(x => `<div class="small" style="margin:4px 0">${x}</div>`).join('')}` : ''}
-      <p class="small muted" style="margin:12px 0 0">Kostbehov rettes på den enkeltes profil.</p></div>
+      <p class="small muted" style="margin:12px 0 0">Brobyggerne angiver selv kost og allergener på BB-portalen (Min profil).</p></div>
     <div class="card"><h2>Andre deltagere og udsendelse</h2>
       <div class="f" style="max-width:260px"><label>Andre deltagere (rådgivere, oplægsholdere)</label><input type="number" min="0" data-evf="ekstra" value="${ext}"></div>
       <div class="row" style="margin-top:14px;gap:6px">
@@ -1115,12 +1153,45 @@ function vEvent(e){
   </div>
   <div class="card" style="padding:0">
     <div class="row" style="padding:12px 12px 8px;gap:6px">${[['alle', 'Alle', P.length], ['ja', 'Kommer', c.ja], ['maaske', 'Måske', c.maaske], ['nej', 'Afbud', c.nej], ['ingen', 'Ikke svaret', c.ingen]].map(([k, l, n]) => `<button class="chipf ${fl === k ? 'on' : ''}" data-a="ev-filter" data-v="${k}">${l} (${n})</button>`).join('')}
-      <span class="grow"></span>${started ? `<span class="small muted">Fremmøde: klik på feltet${sup ? '' : ' (V = vagtplan)'}</span>` : ''}</div>
+      <span class="grow"></span><span class="src">Svar kommer fra BB-portalen</span>${started ? `<span class="small muted">Fremmøde: klik på feltet${sup ? '' : ' (V = vagtplan)'}</span>` : ''}</div>
     ${L.map(p => `<div class="evp"><div style="min-width:0"><span class="link" data-a="open" data-id="${p.id}">${esc(p.navn)}</span> ${p.status !== 'aktiv' ? chipStatus(p.status) : ''}
         <div>${(p.kost || []).map(k => `<span class="kost">${esc(k)}</span>`).join('')}${p.praktisk ? `<span class="kost" title="${esc(p.praktisk)}">Andet</span>` : ''}</div></div>
       <div class="seg">${Object.entries(RSVP).map(([k, l]) => `<button class="${k} ${sv[p.id] === k ? 'on' : ''}" data-a="rsvp" data-id="${p.id}" data-ev="${e.id}" data-v="${k}">${l}</button>`).join('')}</div>
       <div class="attc">${started ? attBtn(p) : ''}</div></div>`).join('') || '<div class="empty">Ingen i denne gruppe.</div>'}
   </div>`;
+}
+
+/* ---------- BB-portal set fra brobyggerens side (simuleret) ---------- */
+function vPortal(){
+  const L = scoped().filter(p => ['aktiv','pause'].includes(p.status) && !p.anonymiseret && p.entra?.status === 'aktiv').sort((a, b) => a.navn.localeCompare(b.navn, 'da'));
+  if (!L.length) return '<div class="empty">Ingen brobyggere med portaladgang i dette hovedsæde.</div>';
+  let p = L.find(x => x.id === S.ui.portalAs); if (!p){ p = L[0]; S.ui.portalAs = p.id; }
+  const rows = portalRows(p), hist = +p.antalHist || 0, fn = esc(p.navn.split(' ')[0]);
+  const evs = allEventsFor(p.afdeling).filter(e => e.dato >= TODAY_ISO).slice(0, 4), sv = e => (e.svar || {})[p.id];
+  return `<div class="box" style="margin-bottom:14px;background:#F7F6FC;border-color:#D9D3F2">
+      <b>Sådan ser BB-portalen ud for en brobygger</b> <span class="src">Simuleret SharePoint</span>
+      <div class="small" style="margin-top:4px">Brobyggeren logger ind med sin gæstekonto og ser kun sine egne rækker. CRM'et læser de samme lister med rådgiverens rettigheder – der kopieres ikke noget, og der kører ingen natlige job. Registrér noget her, og se det med det samme i CRM'et.</div>
+      <div class="row" style="margin-top:10px"><label class="small">Vis portalen som</label><select data-c="portalAs">${L.map(x => opt(x.id, x.navn, p.id)).join('')}</select></div></div>
+    <div class="pframe">
+      <div class="phead"><b>BB-portal</b><small>${esc(cfg().orgNavn || 'Social Sundhed')} · ${esc(p.afdeling)}</small><span class="grow"></span><small>Logget ind som ${esc(p.navn)} (gæst)</small></div>
+      <div class="pbody"><h2 style="margin:0 0 12px">Hej ${fn}</h2>
+        <div class="grid g2" style="align-items:start">
+          <div class="card"><h2>Registrér brobygning</h2>
+            <div class="row"><input type="date" id="pbDato" value="${TODAY_ISO}" max="${TODAY_ISO}" style="max-width:180px"><button class="btn pri" data-a="pb-add">Registrér</button></div>
+            <div class="sec">Mine brobygninger <span class="muted small">· ${rows.length + hist} i alt${hist ? ` (heraf ${hist} fra før portalen)` : ''}</span></div>
+            ${rows.slice(0, 6).map(x => `<div class="pbl"><span>${fmt(x.dato)}</span><button class="btn sm ghost" data-a="pb-del" data-v="${x.id}" title="Slet registreringen">Slet</button></div>`).join('') || '<div class="muted small">Ingen registreret endnu.</div>'}
+            ${rows.length > 6 ? `<div class="small muted" style="margin-top:6px">+ ${rows.length - 6} ældre</div>` : ''}</div>
+          <div class="card"><h2>Kommende aftener</h2>
+            ${evs.map(e => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row"><span class="grow"><b>${esc(e.titel)}</b><div class="small muted">${fmt(e.dato)}${e.tid ? ' · ' + esc(e.tid) : ''}${e.sted ? ' · ' + esc(e.sted) : ''}</div></span></div>
+              <div class="seg" style="margin-top:6px">${Object.entries(RSVP).map(([k, l]) => `<button class="${k} ${sv(e) === k ? 'on' : ''}" data-a="rsvp" data-id="${p.id}" data-ev="${e.id}" data-v="${k}">${l}</button>`).join('')}</div></div>`).join('') || '<div class="muted small">Ingen planlagte aftener.</div>'}</div>
+          <div class="card"><h2>Min profil: kost og allergener</h2>
+            <div>${KOST.map(k => `<button class="tog ${(p.kost || []).includes(k) ? 'on' : ''}" data-a="toggle-kost" data-id="${p.id}" data-v="${esc(k)}">${esc(k)}</button>`).join('')}</div>
+            <p class="small muted" style="margin:6px 0 0">Bruges kun til at bestille mad til aftenerne.</p></div>
+          <div class="card"><h2>Det kan du ikke se</h2><div class="small">Andre brobyggeres registreringer · rådgivernes noter og samtaler · CRM'et · sagsoplysninger om borgere</div></div>
+        </div></div></div>
+    <div class="card"><h2>Det CRM'et læser fra portalen <span class="src">Live</span></h2>
+      <div class="small">Kun kolonnerne <b>Bruger, Dato, Hovedsæde</b> fra listen Brobygninger og <b>svar + kost</b> fra tilmeldingerne.</div>
+      <div class="row" style="margin-top:10px;gap:18px"><span><b>${p.antal || 0}</b> brobygninger</span><span>Seneste: <b>${fmt(p.sidsteBrobygning) || '–'}</b></span><span class="grow"></span><button class="btn sm" data-a="open" data-id="${p.id}">Åbn ${fn} i CRM'et</button></div></div>`;
 }
 
 /* ---------- Ny brobygger: tilmeldingsskærm (kiosk) ----------
@@ -1319,7 +1390,7 @@ function vIndstillinger(){
   </div>`;
 }
 
-const VIEW_FN = {tilmelding: vTilmelding, overblik: vOverblik, huskeliste: vHuskeliste, brobyggere: vBrobyggere, aftener: vAftener, venteliste: vVenteliste, stoppede: vStoppede, indstillinger: vIndstillinger};
+const VIEW_FN = {portal: vPortal, tilmelding: vTilmelding, overblik: vOverblik, huskeliste: vHuskeliste, brobyggere: vBrobyggere, aftener: vAftener, venteliste: vVenteliste, stoppede: vStoppede, indstillinger: vIndstillinger};
 
 /* ---------- Profil-skuffe ---------- */
 function openDrawer(id){ S.ui.open = id; S.ui.dTab = S.ui.dTab || 'info'; renderDrawer(); }
@@ -1351,10 +1422,12 @@ function renderDrawer(){
       ${evs.map(e => { const v = p.fremmoede?.[e.id] || ''; return `<div class="row" style="padding:4px 0"><button class="cell ${v}" data-a="cyc" data-id="${p.id}" data-ev="${e.id}">${v === 'deltog' ? '✓' : v === 'vagtplan' ? 'V' : v === 'ingen' ? '–' : ''}</button><span style="width:110px">${fmt(e.dato)}</span><span class="muted small">${ATT[v]}</span></div>`; }).join('') || '<div class="muted small">Ingen aftener.</div>'}
       <div class="sec">Supervision</div>
       <div class="fgrid">${SUP_SEMS.map(k => `<div class="f full"><label>${semLabel(k)}${k === CUR_SEM ? ' (nuværende)' : ''}</label><input type="text" data-f="supervision.${k}" value="${esc(p.supervision?.[k] || '')}"></div>`).join('')}</div>
-      <div class="sec">Brobygninger</div>
-      <div class="row"><input type="number" min="0" style="width:90px" data-f="antal" value="${p.antal || 0}"><button class="btn sm" data-a="antal-plus" data-id="${p.id}">+1 brobygning</button><span class="small muted">Antal gennemførte aftaler (ekskl. aflyste)</span></div>
-      <div class="f" style="margin-top:10px;max-width:220px"><label>Seneste brobygning</label><input type="date" data-f="sidsteBrobygning" value="${p.sidsteBrobygning || ''}"></div>
-      <p class="small muted">Seneste aktivitet: ${fmt(lastActivity(p)) || '–'}. I den rigtige løsning hentes brobygninger automatisk fra BB-portalen.</p>`;
+      <div class="sec">Brobygninger <span class="src">Fra BB-portalen</span></div>
+      <div class="row" style="gap:18px"><span><b style="font-size:20px">${p.antal || 0}</b> i alt</span><span>Seneste: <b>${fmt(p.sidsteBrobygning) || '–'}</b></span></div>
+      ${portalRows(p).slice(0, 5).map(x => `<div class="pbl"><span>${fmt(x.dato)}</span><span class="muted small">registreret på portalen</span></div>`).join('')}
+      <div class="f" style="margin-top:10px;max-width:260px"><label>Heraf før portalen (fx fra Excel)</label><input type="number" min="0" data-f="antalHist" value="${+p.antalHist || 0}"></div>
+      <p class="small muted">Brobyggeren registrerer selv sine brobygninger på BB-portalen. CRM'et læser listen direkte – der kopieres ikke noget. Seneste aktivitet: ${fmt(lastActivity(p)) || '–'}.</p>
+      ${p.entra?.status === 'aktiv' ? `<button class="btn sm" data-a="portal-as" data-id="${p.id}">Se portalen som ${esc(p.navn.split(' ')[0])}</button>` : ''}`;
   }
   if (t === 'portal') body = drawerPortal(p);
   if (t === 'offboarding') body = p.offboarding ? drawerOffboarding(p) : '<div class="muted">Ingen offboarding.</div>';
@@ -1970,6 +2043,12 @@ const A = {
   cyc: el => { const p = getP(el.dataset.id), ev = el.dataset.ev, E = S.events.find(e => e.id === ev), sup = E && evType(E) === 'supervision'; p.fremmoede = p.fremmoede || {}; const v = (sup ? ATT_CYCLE_SUP : ATT_CYCLE)[p.fremmoede[ev] || ''];
     if (sup && v === 'deltog'){ const k = semKort(parseISO(E.dato)); p.supervision = p.supervision || {}; if (!/gennemført/i.test(p.supervision[k] || '')) p.supervision[k] = 'Gennemført ' + fmtShort(E.dato); } if (v) p.fremmoede[ev] = v; else delete p.fremmoede[ev]; save(); render(); renderDrawer(); },
   'still-active': el => { const p = getP(el.dataset.id); p.snooze = p.snooze || {}; p.snooze['lang-inaktiv'] = isoAdd(180); addNote(p, 'Afklaret efter lang inaktivitet: fortsætter som brobygger'); p.sidstKontakt = TODAY_ISO; save(); render(); renderDrawer(); toast('Noteret – spørges igen om et halvt år'); },
+  'pb-add': () => { const p = getP(S.ui.portalAs), d = $('#pbDato').value || TODAY_ISO;
+    if (!p) return; if (d > TODAY_ISO){ toast('Datoen kan ikke ligge i fremtiden'); return; }
+    S.portal = S.portal || {brobygninger: []}; S.portal.brobygninger.push({id: uid(), pid: p.id, dato: d, afdeling: p.afdeling});
+    save(); render(); toast('Brobygning registreret – kan ses i CRM\'et nu'); },
+  'pb-del': el => { S.portal.brobygninger = S.portal.brobygninger.filter(x => x.id !== el.dataset.v); save(); render(); toast('Registrering slettet'); },
+  'portal-as': el => { S.ui.portalAs = el.dataset.id; S.ui.view = 'portal'; S.ui.event = null; closeDrawer(); render(); window.scrollTo(0, 0); },
   'antal-plus': el => { const p = getP(el.dataset.id); p.antal = (p.antal || 0) + 1; p.sidsteBrobygning = TODAY_ISO; save(); renderDrawer(); render(); },
   'new-event': el => eventModal(el.dataset.v, el.dataset.t),
   'event-ok': el => { const d = mv('m_dato'); if (!d) return; const type = mv('m_type') || 'brobyggeraften';
@@ -2125,7 +2204,7 @@ document.addEventListener('change', e => {
     setPath(p, el.dataset.f, v);
     if (el.dataset.f === 'startSemester') p.startK = semFromText(v);
     if (el.dataset.f === 'afdeling') p.kontaktperson = '';
-    save(); render(); if (['afdeling','pause.til','stop.aarsag','venteliste.trin','kontaktperson','navn','beskaeftigelse'].includes(el.dataset.f)) renderDrawer();
+    save(); render(); if (['afdeling','pause.til','stop.aarsag','venteliste.trin','kontaktperson','navn','beskaeftigelse','antalHist'].includes(el.dataset.f)) renderDrawer();
     toast('Gemt'); return;
   }
   // Felter på aftensiden
