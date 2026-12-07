@@ -303,7 +303,7 @@ pre.code{background:#0f1720;color:#d5e1ee;border-radius:8px;padding:10px 12px;fo
    Brobygger CRM – demo
    Ét-fils prototype. Data gemmes i browserens localStorage (kun på denne pc).
    Microsoft Entra-integration kører i demotilstand (simuleret) indtil
-   der er sat en backend op – se azure/README.md.
+   der er sat en backend op.
    ===================================================================== */
 
 const LS_KEY = 'brobyggerCRM.v1';
@@ -1291,7 +1291,7 @@ function vIndstillinger(){
       <div class="f"><label>Redirect efter accept</label><input type="text" data-cfg="entra.redirectUrl" value="${esc(e.redirectUrl)}" ${admin ? '' : 'disabled'}></div>
       <div class="f full"><label>Standard-invitationstekst</label><textarea rows="3" data-cfg="entra.besked" ${admin ? '' : 'disabled'}>${esc(e.besked)}</textarea></div>
     </div>
-    <p class="small muted">Gruppe-ID og hemmeligheder bruges kun af backend’en. Browseren kalder aldrig Microsoft Graph direkte. Se <code>azure/README.md</code>.</p>
+    <p class="small muted">Gruppe-ID og hemmeligheder bruges kun af backend’en. Browseren kalder aldrig Microsoft Graph direkte.</p>
   </div>
   <div class="grid">
   <div class="card"><h2>Importér fra Excel</h2>
