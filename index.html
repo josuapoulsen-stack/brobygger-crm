@@ -589,6 +589,25 @@ function addEventExtras(){
   }
 }
 
+/* Demodata: dato for seneste brobygning (i drift: hentes fra BB-portalens SharePoint-liste) */
+function addInactivityDemo(){
+  const r = () => Math.random();
+  for (const p of S.personer) if (!p.sidsteBrobygning && !p.anonymiseret && (p.antal || 0) > 0 && ['aktiv','pause'].includes(p.status))
+    p.sidsteBrobygning = isoAdd(-(10 + Math.floor(r() * 220)));
+  for (const a of S.cfg.afdelinger){
+    const kand = S.personer.filter(p => p.afdeling === a && ['aktiv','pause'].includes(p.status) && !p.anonymiseret && (p.antal || 0) > 0);
+    for (let i = 0; i < 2 && kand.length; i++){
+      const p = kand.splice(Math.floor(r() * kand.length), 1)[0];
+      p.sidsteBrobygning = isoAdd(-(380 + Math.floor(r() * 320)));
+      if ((p.oprettet || '') > p.sidsteBrobygning) p.oprettet = isoAdd(-(800 + Math.floor(r() * 300)));
+      const st = isoOf(addDays(parseISO(p.sidsteBrobygning), -(120 + Math.floor(r() * 300)))); if ((p.oprettet || '') > st) p.oprettet = st;
+      p.startK = semKort(parseISO(p.oprettet)); p.startSemester = semLabel(p.startK);
+      for (const k of Object.keys(p.fremmoede || {})) if (['deltog','vagtplan'].includes(p.fremmoede[k])) p.fremmoede[k] = 'ingen';
+      p.supervision = {};
+    }
+  }
+}
+
 /* ---------- State ---------- */
 let S;
 function load(){
@@ -599,6 +618,7 @@ function load(){
   for (const k of ['orgNavn','offboarding','skabeloner','anonDage']) if (S.cfg[k] == null) S.cfg[k] = d[k];
   if (!S.cfg.v2trin){ S.cfg.offboarding.trin = S.cfg.offboarding.trin.filter(t => !['materialer','udlaeg'].includes(t.id)); S.cfg.v2trin = 1; }
   if (!S.cfg.v3ev){ addEventExtras(); S.cfg.v3ev = 1; }
+  if (!S.cfg.v4inakt){ addInactivityDemo(); S.cfg.v4inakt = 1; }
   runDueAnon();
   S.ui = {view: 'overblik', afd: 'alle', statusTab: 'aktiv', q: '', prog: '', raad: '', portal: '', sort: 'navn', sel: new Set(), tpl: null,
           open: null, dTab: 'info', huskType: '', aftenAfd: null, aftenTab: 'aftener', event: null, evFilter: 'alle', vlAar: 'alle', stopTab: 'offboarding'};
@@ -636,6 +656,7 @@ const HUSK_TYPES = {
   'portal-fjern': 'Fjern portaladgang',
   'opf': 'Aftalt opfølgning',
   'pause-slut': 'Pause slutter',
+  'lang-inaktiv': 'Inaktiv over 1 år',
   'inaktiv': 'Ikke set på aftener',
   'ingen-kontakt': 'Ingen kontakt længe',
   'vl-ny': 'Nye henvendelser',
@@ -656,6 +677,15 @@ function runDueAnon(){
 }
 const anonTxt = p => `Navn, adresse, e-mail, telefon og noter slettes om ${anonDays()} dage (${fmt(isoAdd(anonDays()))}). Indtil da kan det fortrydes. Kun brobygger-nr. ${p.nr} bevares.`;
 
+/* Seneste tegn på aktivitet: brobygning eller fremmøde/vagtplan til en aften. Kontakt fra rådgiveren tæller ikke. */
+const INAKTIV_DAGE = 365;
+function lastActivity(p){
+  let d = p.sidsteBrobygning || '';
+  for (const e of S.events) if (e.afdeling === p.afdeling && ['deltog','vagtplan'].includes(p.fremmoede?.[e.id]) && e.dato > d) d = e.dato;
+  return d || p.oprettet || '';
+}
+const isLongInactive = p => ['aktiv','pause'].includes(p.status) && !p.anonymiseret && lastActivity(p) && daysUntil(lastActivity(p)) < -INAKTIV_DAGE;
+
 function huskeliste(list){
   const out = [];
   const snoozed = (p, t) => p.snooze && p.snooze[t] && p.snooze[t] > TODAY_ISO;
@@ -670,7 +700,10 @@ function huskeliste(list){
       if (sidst < isoOf(addDays(parseISO(p.pause.til), -14)))
         add('pause-slut', daysUntil(p.pause.til) < 0 ? 1 : 2, `Pause (${p.pause.aarsag || 'ingen årsag'}) slutter ${fmt(p.pause.til)} – tag en snak om opstart`, p.pause.til);
     }
-    if (p.status === 'aktiv'){
+    const lang = isLongInactive(p);
+    if (lang){ const la = lastActivity(p), m = Math.floor(-daysUntil(la) / 30.4);
+      add('lang-inaktiv', 1, `Inaktiv i ${m >= 24 ? Math.floor(m / 12) + ' år' : m + ' måneder'} – seneste aktivitet ${fmt(la)}. Afklar om personen fortsat vil være brobygger`, null); }
+    if (p.status === 'aktiv' && !lang){
       const l3 = lastN(p.afdeling, 3);
       const relevant = l3.filter(e => !p.startK || e.dato >= (p.oprettet || '0000'));
       if (l3.length === 3 && relevant.length === 3 && l3.every(e => !['deltog','vagtplan'].includes(p.fremmoede?.[e.id]))){
@@ -804,6 +837,7 @@ function huskRow(it){
   let btns = '';
   if (it.type === 'portal-fjern') btns = `<button class="btn sm red" data-a="remove-access" data-id="${p.id}">Fjern adgang</button>`;
   else if (it.type === 'portal-mangler') btns = `<button class="btn sm" data-a="invite" data-id="${p.id}">Invitér til portal</button><button class="btn sm ghost" data-a="husk-snooze" data-id="${p.id}" data-t="${it.type}" title="Skjul i 30 dage">Senere</button>`;
+  else if (it.type === 'lang-inaktiv') btns = `<button class="btn sm" data-a="still-active" data-id="${p.id}">Stadig aktiv</button><button class="btn sm red" data-a="stop" data-id="${p.id}">Start udmeldelse</button>`;
   else if (it.type === 'anon') btns = `<button class="btn sm" data-a="anon-undo" data-id="${p.id}">Fortryd</button>`;
   else if (it.type === 'offb') btns = `<button class="btn sm pri" data-a="ob-open" data-id="${p.id}">Åbn offboarding</button>`;
   else if (it.type === 'vl-ny') btns = `<button class="btn sm" data-a="vl-move" data-id="${p.id}" data-v="kontaktet">Markér kontaktet</button>`;
@@ -1197,7 +1231,9 @@ function renderDrawer(){
       <div class="sec">Supervision</div>
       <div class="fgrid">${SUP_SEMS.map(k => `<div class="f full"><label>${semLabel(k)}${k === CUR_SEM ? ' (nuværende)' : ''}</label><input type="text" data-f="supervision.${k}" value="${esc(p.supervision?.[k] || '')}"></div>`).join('')}</div>
       <div class="sec">Brobygninger</div>
-      <div class="row"><input type="number" min="0" style="width:90px" data-f="antal" value="${p.antal || 0}"><button class="btn sm" data-a="antal-plus" data-id="${p.id}">+1 brobygning</button><span class="small muted">Antal gennemførte aftaler (ekskl. aflyste)</span></div>`;
+      <div class="row"><input type="number" min="0" style="width:90px" data-f="antal" value="${p.antal || 0}"><button class="btn sm" data-a="antal-plus" data-id="${p.id}">+1 brobygning</button><span class="small muted">Antal gennemførte aftaler (ekskl. aflyste)</span></div>
+      <div class="f" style="margin-top:10px;max-width:220px"><label>Seneste brobygning</label><input type="date" data-f="sidsteBrobygning" value="${p.sidsteBrobygning || ''}"></div>
+      <p class="small muted">Seneste aktivitet: ${fmt(lastActivity(p)) || '–'}. I den rigtige løsning hentes brobygninger automatisk fra BB-portalen.</p>`;
   }
   if (t === 'portal') body = drawerPortal(p);
   if (t === 'offboarding') body = p.offboarding ? drawerOffboarding(p) : '<div class="muted">Ingen offboarding.</div>';
@@ -1205,6 +1241,7 @@ function renderDrawer(){
   d.innerHTML = `<div class="dh">
       <div class="row"><h3 class="grow">${esc(p.navn)}</h3><button class="btn ghost" data-a="close-drawer" title="Luk">✕</button></div>
       <div class="row small" style="margin:6px 0 10px">${chipStatus(p.status)} ${progChips(p.programmer)} <span class="muted">${esc(p.afdeling)} · kontaktperson: ${esc(p.kontaktperson || '–')}</span> ${portalChip(p)}</div>
+      ${isLongInactive(p) && !(p.snooze?.['lang-inaktiv'] > TODAY_ISO) ? `<div class="box y small" style="margin-bottom:10px">💤 <b>Inaktiv i over 1 år</b> – seneste aktivitet ${fmt(lastActivity(p))}. Afklar om personen fortsat vil være brobygger. <button class="btn sm" data-a="still-active" data-id="${p.id}">Stadig aktiv</button> <button class="btn sm red" data-a="stop" data-id="${p.id}">Start udmeldelse</button></div>` : ''}
       ${p.anonPlan && !p.anonymiseret ? `<div class="box r small" style="margin-bottom:10px">🕒 <b>Anonymiseres ${fmt(p.anonPlan.dato)}</b> (${relDate(p.anonPlan.dato).toLowerCase()}) – planlagt af ${esc(p.anonPlan.af)}. <button class="btn sm" data-a="anon-undo" data-id="${p.id}">Fortryd</button> <button class="btn sm red" data-a="anon-now" data-id="${p.id}">Anonymisér nu</button></div>` : ''}
       ${p.opfolgning ? `<div class="box y small" style="margin-bottom:10px">📌 Opfølgning ${fmt(p.opfolgning.dato)} (${relDate(p.opfolgning.dato).toLowerCase()}): ${esc(p.opfolgning.note || '')} <button class="btn sm ghost" data-a="opf-clear" data-id="${p.id}">Fjern</button></div>` : ''}
       <div class="row" style="gap:6px;margin-bottom:12px">${contact}${acts.join('')}</div>
@@ -1575,7 +1612,7 @@ function ask(msg, ok = 'OK', danger = false){
     modal(`<h3>Er du sikker?</h3><p style="white-space:pre-line">${esc(msg)}</p><div class="acts"><button class="btn" data-a="ask-no">Annullér</button><button class="btn ${danger ? 'red' : 'pri'}" data-a="ask-yes">${esc(ok)}</button></div>`); });
 }
 function toCSV(list){
-  const cols = [['Status', p => STATUS[p.status]?.[0]], ['Navn', p => p.navn], ['Afdeling', p => p.afdeling], ['Program', p => (p.programmer || []).join('/')], ['Pronomen', p => p.pronomen], ['Uddannelse', p => p.uddannelse], ['Semester', p => p.semester], ['Brobygger-nr.', p => p.nr], ['Telefon', p => p.tlf], ['E-mail', p => p.email], ['Adresse', p => p.adresse], ['Sprog', p => (p.sprog || []).join(', ')], ['Præferencer', p => p.praeferencer], ['Praktisk', p => p.praktisk], ['Startet', p => p.startSemester], ['Kontaktperson', p => p.kontaktperson], ['Antal brobygninger', p => p.antal], ...SUP_SEMS.map(k => ['Supervision ' + k, p => p.supervision?.[k]]), ['Pause til', p => p.pause?.til], ['Pause årsag', p => p.pause?.aarsag], ['Stoppet', p => p.stop?.dato], ['Stop-årsag', p => p.stop?.aarsag], ['Portal', p => PORTAL[p.entra?.status || 'ingen']], ['Opfølgning', p => p.opfolgning?.dato], ['Opfølgning note', p => p.opfolgning?.note], ['Seneste note', p => p.noter?.[0]?.tekst]];
+  const cols = [['Status', p => STATUS[p.status]?.[0]], ['Navn', p => p.navn], ['Afdeling', p => p.afdeling], ['Program', p => (p.programmer || []).join('/')], ['Pronomen', p => p.pronomen], ['Uddannelse', p => p.uddannelse], ['Semester', p => p.semester], ['Brobygger-nr.', p => p.nr], ['Telefon', p => p.tlf], ['E-mail', p => p.email], ['Adresse', p => p.adresse], ['Sprog', p => (p.sprog || []).join(', ')], ['Præferencer', p => p.praeferencer], ['Praktisk', p => p.praktisk], ['Startet', p => p.startSemester], ['Kontaktperson', p => p.kontaktperson], ['Antal brobygninger', p => p.antal], ['Seneste brobygning', p => p.sidsteBrobygning], ...SUP_SEMS.map(k => ['Supervision ' + k, p => p.supervision?.[k]]), ['Pause til', p => p.pause?.til], ['Pause årsag', p => p.pause?.aarsag], ['Stoppet', p => p.stop?.dato], ['Stop-årsag', p => p.stop?.aarsag], ['Portal', p => PORTAL[p.entra?.status || 'ingen']], ['Opfølgning', p => p.opfolgning?.dato], ['Opfølgning note', p => p.opfolgning?.note], ['Seneste note', p => p.noter?.[0]?.tekst]];
   // Tekst der starter med = + - @ (eller tab/CR) kan køre som formel i Excel → foranstil ' (CSV-injektion)
   const q = v => { let s = String(v ?? ''); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   return '﻿' + [cols.map(c => c[0]).join(';'), ...list.map(p => cols.map(c => q(c[1](p))).join(';'))].join('\r\n');
@@ -1803,7 +1840,8 @@ const A = {
   'toggle-prog': el => { const p = getP(el.dataset.id), k = el.dataset.v; p.programmer = p.programmer || []; p.programmer = p.programmer.includes(k) ? p.programmer.filter(x => x !== k) : [...p.programmer, k]; save(); renderDrawer(); render(); },
   cyc: el => { const p = getP(el.dataset.id), ev = el.dataset.ev, E = S.events.find(e => e.id === ev), sup = E && evType(E) === 'supervision'; p.fremmoede = p.fremmoede || {}; const v = (sup ? ATT_CYCLE_SUP : ATT_CYCLE)[p.fremmoede[ev] || ''];
     if (sup && v === 'deltog'){ const k = semKort(parseISO(E.dato)); p.supervision = p.supervision || {}; if (!/gennemført/i.test(p.supervision[k] || '')) p.supervision[k] = 'Gennemført ' + fmtShort(E.dato); } if (v) p.fremmoede[ev] = v; else delete p.fremmoede[ev]; save(); render(); renderDrawer(); },
-  'antal-plus': el => { const p = getP(el.dataset.id); p.antal = (p.antal || 0) + 1; save(); renderDrawer(); render(); },
+  'still-active': el => { const p = getP(el.dataset.id); p.snooze = p.snooze || {}; p.snooze['lang-inaktiv'] = isoAdd(180); addNote(p, 'Afklaret efter lang inaktivitet: fortsætter som brobygger'); p.sidstKontakt = TODAY_ISO; save(); render(); renderDrawer(); toast('Noteret – spørges igen om et halvt år'); },
+  'antal-plus': el => { const p = getP(el.dataset.id); p.antal = (p.antal || 0) + 1; p.sidsteBrobygning = TODAY_ISO; save(); renderDrawer(); render(); },
   'new-event': el => eventModal(el.dataset.v, el.dataset.t),
   'event-ok': el => { const d = mv('m_dato'); if (!d) return; const type = mv('m_type') || 'brobyggeraften';
     const ev = {id: uid(), afdeling: el.dataset.v, type, dato: d, titel: mv('m_titel') || EV_TYPES[type], tid: mv('m_tid'), sted: mv('m_sted'), svar: {}, ekstra: 0};
